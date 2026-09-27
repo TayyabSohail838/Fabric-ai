@@ -21,6 +21,7 @@
   const optTta = $("opt-tta");
   const optFull = $("opt-full");
   const optThreshold = $("opt-threshold");
+  const optTruth = $("opt-truth");
   const thresholdOut = $("threshold-out");
   const cameraSelect = $("camera-select");
 
@@ -45,6 +46,7 @@
     { name: "verticle", label: "Warp line", hint: "A line running along the warp." },
   ];
   const CLEAN = 0;
+  CLASSES.forEach((c) => optTruth.add(new Option(c.label, c.name)));
   const MODEL_NAME = "mobilenet-v3"; // stamped on cloud rows; keep in step with the masthead
   const SIDE = 224;
   const PIXELS = SIDE * SIDE;
@@ -496,7 +498,13 @@
         // No .select() afterwards: the anon role may insert but not read back.
         let query = client.from(table).insert(row);
         if (AbortSignal.timeout) query = query.abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
-        const { error } = await query;
+        let { error } = await query;
+        if (error && row.true_class && /true_class/.test(error.message || "")) {
+          // Table predates the column: keep the capture, drop the label.
+          console.warn("[cloud] Run supabase/captures.sql again to store operator labels.");
+          delete row.true_class;
+          ({ error } = await client.from(table).insert(row));
+        }
         if (error) console.warn("[cloud] Insert rejected:", error.message || error, row);
       } catch (err) {
         console.warn("[cloud] Insert failed (offline?):", err.message || err, row);
@@ -507,8 +515,7 @@
       log(shot, blob) {
         const probabilities = {};
         CLASSES.forEach((c, i) => { probabilities[c.name] = Number(shot.probs[i].toFixed(6)); });
-        // Fire and forget: never awaited by the capture path.
-        insert({
+        const row = {
           captured_at: shot.at,
           session_id: sessionId,
           device_id: device,
@@ -518,7 +525,13 @@
           probabilities,
           threshold: threshold(),
           model: MODEL_NAME,
-        }, blob);
+        };
+        // class_name is only the model's guess. The operator's label is what
+        // retraining learns from. It's left off when unset, so tables that
+        // predate the true_class column still accept unlabelled rows.
+        if (shot.truth) row.true_class = shot.truth;
+        // Fire and forget: never awaited by the capture path.
+        insert(row, blob);
       },
       // Clearing the log starts a new scan session, so rows from separate
       // rolls of cloth don't share an id.
@@ -566,7 +579,8 @@
     const conf = isDefect ? defectProb : probs[CLEAN];
     const at = new Date();
 
-    const shot = { at: at.toISOString(), label: shown.label, name: shown.name, conf, probs, defect: isDefect };
+    const truth = optTruth.value || null;
+    const shot = { at: at.toISOString(), label: shown.label, name: shown.name, conf, probs, defect: isDefect, truth };
     shots.unshift(shot);
     if (blobPromise && blobPromise.then) {
       blobPromise.then((b) => cloud.log(shot, b));
@@ -582,8 +596,10 @@
       `<div class="shot__meta"><div class="shot__class"></div><span class="shot__sub"></span></div>`;
     li.querySelector("img").src = thumb;
     li.querySelector(".shot__class").textContent = shown.label;
+    const marked = truth && truth !== shown.name
+      ? ` · marked ${CLASSES.find((c) => c.name === truth).label}` : "";
     li.querySelector(".shot__sub").textContent =
-      `${(conf * 100).toFixed(0)}% · ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      `${(conf * 100).toFixed(0)}% · ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}${marked}`;
     li.title = CLASSES.map((c, i) => `${c.label}: ${(probs[i] * 100).toFixed(1)}%`).join("\n");
 
     logEmpty.hidden = true;
@@ -602,9 +618,9 @@
   }
 
   function exportCsv() {
-    const head = ["captured_at", "verdict", "class", "confidence"].concat(CLASSES.map((c) => "p_" + c.name));
+    const head = ["captured_at", "verdict", "class", "confidence", "true_class"].concat(CLASSES.map((c) => "p_" + c.name));
     const rows = shots.slice().reverse().map((s) =>
-      [s.at, s.defect ? "defect" : "pass", s.name, s.conf.toFixed(4)]
+      [s.at, s.defect ? "defect" : "pass", s.name, s.conf.toFixed(4), s.truth || ""]
         .concat(s.probs.map((p) => p.toFixed(4)))
         .join(",")
     );

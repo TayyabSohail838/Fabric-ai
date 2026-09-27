@@ -201,6 +201,15 @@ kbd{
 .switch input:checked+span{background:var(--indigo);border-color:var(--indigo-deep);color:var(--paper)}
 .switch input:focus-visible+span{outline:2px solid var(--brass);outline-offset:2px}
 
+.truth{display:flex;align-items:center;gap:7px}
+.truth>span{
+  font-family:var(--mono);font-size:9.5px;text-transform:uppercase;
+  letter-spacing:.13em;color:var(--ink-3);
+}
+.truth select{
+  font-family:var(--body);font-size:13px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:6px 8px;
+}
 .dial{display:flex;align-items:center;gap:9px;flex-basis:100%}
 .dial>span{
   font-family:var(--mono);font-size:9.5px;text-transform:uppercase;

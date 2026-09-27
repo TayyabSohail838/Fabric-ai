@@ -23,6 +23,12 @@ create table if not exists public.captures (
 -- Ensure image_path exists if table was created earlier
 alter table public.captures add column if not exists image_path text check (char_length(image_path) <= 256);
 
+-- What the operator says the cloth really is ("Cloth is" picker in the app).
+-- class_name is only the model's guess; retraining learns from true_class.
+alter table public.captures add column if not exists true_class text check (
+  true_class in ('defect_free', 'hole', 'horizontal', 'lines', 'stain', 'verticle')
+);
+
 create index if not exists captures_session_idx on public.captures (session_id, captured_at);
 create index if not exists captures_device_idx  on public.captures (device_id, captured_at);
 

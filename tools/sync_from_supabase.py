@@ -49,7 +49,7 @@ def load_config() -> tuple[str, str, str, str]:
 def fetch_captures(url: str, key: str, table: str, limit: int = 1000) -> list[dict]:
     query = (
         f"{url}/rest/v1/{table}?"
-        "select=id,captured_at,class_name,confidence,verdict,image_path&"
+        "select=id,captured_at,class_name,true_class,confidence,verdict,image_path&"
         "image_path=not.is.null&"
         "order=captured_at.desc&"
         f"limit={limit}"
@@ -96,7 +96,7 @@ def main():
     parser.add_argument("--limit", type=int, default=1000,
                         help="Maximum records to fetch (default: 1000)")
     parser.add_argument("--merge-into-train", action="store_true",
-                        help="Also copy downloaded images directly into data/train/<class_name>/")
+                        help="Also copy operator-labelled images into data/train/<true_class>/")
     args = parser.parse_args()
 
     url, key, table, bucket = load_config()
@@ -114,17 +114,24 @@ def main():
 
     downloaded = 0
     skipped = 0
+    labelled = 0
 
     with open(manifest_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["id", "class_name", "verdict", "confidence", "captured_at", "local_file"])
+        writer.writerow(["id", "class_name", "true_class", "verdict", "confidence", "captured_at", "local_file"])
 
         for r in records:
             img_path = r.get("image_path")
             if not img_path:
                 continue
 
-            cls = r.get("class_name", "unknown")
+            # class_name is the model's own guess. Only true_class, set by the
+            # operator in the app, is safe to train on: learning from guesses
+            # would teach the model its own mistakes. Unlabelled captures are
+            # kept aside under _unlabelled/<guess>/ for review.
+            truth = r.get("true_class")
+            guess = r.get("class_name", "unknown")
+            cls = truth or f"_unlabelled/{guess}"
             file_name = Path(img_path).name
             target_file = dest_dir / cls / file_name
 
@@ -136,14 +143,17 @@ def main():
 
             writer.writerow([
                 r.get("id"),
-                cls,
+                guess,
+                truth or "",
                 r.get("verdict"),
                 r.get("confidence"),
                 r.get("captured_at"),
                 str(target_file.relative_to(ROOT)),
             ])
 
-            if args.merge_into_train:
+            if truth:
+                labelled += 1
+            if args.merge_into_train and truth:
                 train_target = ROOT / "data" / "train" / cls / file_name
                 train_target.parent.mkdir(parents=True, exist_ok=True)
                 if not train_target.exists() and target_file.exists():
@@ -151,8 +161,9 @@ def main():
 
     print(f"Sync complete: {downloaded} new images downloaded, {skipped} already present.")
     print(f"Dataset manifest written to: {manifest_path}")
+    print(f"{labelled} of {len(records)} captures have an operator label (true_class).")
     if args.merge_into_train:
-        print("Images merged into data/train/ for immediate retraining.")
+        print(f"Merged the {labelled} labelled images into data/train/. Unlabelled ones were left out.")
 
 
 if __name__ == "__main__":
