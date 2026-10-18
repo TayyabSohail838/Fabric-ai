@@ -76,6 +76,11 @@ def main() -> None:
     # Written next to the data first; copy over ROOT/fabric_model.pt once it checks out.
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "fabric_model.pt")
     ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--progress", type=int, default=25, help="print a progress line every N batches (0 = off)")
+    # Resume an interrupted run: load its best weights and continue the same LR schedule.
+    ap.add_argument("--init", type=Path, help="start from these weights instead of ImageNet/random")
+    ap.add_argument("--start-epoch", type=int, default=1, help="first epoch to run (LR schedule is advanced to match)")
+    ap.add_argument("--init-best", type=float, default=-1.0, help="val macro-F1 of --init, so a worse epoch never overwrites it")
     ap.add_argument("--arch", choices=["baseline", "mobilenet_v3_small"], default="baseline",
                     help="mobilenet_v3_small fine-tunes an ImageNet-pretrained backbone")
     args = ap.parse_args()
@@ -115,18 +120,25 @@ def main() -> None:
     opt =torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs)
     loss_fn = nn.CrossEntropyLoss(weight=class_w)
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location="cpu"))
+        print(f"resumed from {args.init}, starting at epoch {args.start_epoch}", flush=True)
+    for _ in range(args.start_epoch - 1):
+        sched.step()
 
-    best, best_ep = -1.0, -1
-    for ep in range(1, args.epochs + 1):
+    best, best_ep = args.init_best, (args.start_epoch - 1 if args.init else -1)
+    for ep in range(args.start_epoch, args.epochs + 1):
         model.train()
         t0, tot, seen = time.time(), 0.0, 0
-        for x, y in tl:
+        for b, (x, y) in enumerate(tl, 1):
             opt.zero_grad()
             loss = loss_fn(model(x), y)
             loss.backward()
             opt.step()
             tot += loss.item() * len(y)
             seen += len(y)
+            if args.progress and b % args.progress == 0:
+                print(f"  ep {ep} batch {b}/{len(tl)} loss {tot / seen:.3f} elapsed {time.time() - t0:.0f}s", flush=True)
         sched.step()
         f1, per = macro_f1(evaluate(model, vl, n))
         mark = ""

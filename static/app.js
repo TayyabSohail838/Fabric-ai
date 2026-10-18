@@ -87,7 +87,8 @@
       : 1;
 
     const open = (ep) =>
-      ort.InferenceSession.create("fabric_model.onnx", {
+      // vercel.json caches the model as immutable for a year, so bump ?v= whenever it is replaced.
+      ort.InferenceSession.create("fabric_model.onnx?v=2", {
         executionProviders: [ep],
         graphOptimizationLevel: "all",
       });
