@@ -7,6 +7,7 @@ camera frames to it. Run:  python app.py
 from __future__ import annotations
 
 import argparse
+import asyncio
 import io
 import ipaddress
 import json
@@ -19,13 +20,16 @@ import webbrowser
 from pathlib import Path
 
 import numpy as np
+import PIL
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from starlette.requests import ClientDisconnect
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -95,6 +99,19 @@ MODEL = load_model()
 torch.set_grad_enabled(False)
 INFER_LOCK = threading.Lock()  # torch module is shared; serialise access
 
+# Limits on /api/predict. Without them one small request can exhaust memory.
+IMAGE_FORMATS = ("JPEG", "PNG")  # Pillow's other ~40 decoders stay unreachable
+MAX_BODY_BYTES = 10 * 1024 * 1024
+MAX_PIXELS = 16_000_000          # checked from the header, before decoding
+BODY_TIMEOUT_S = 15              # for the whole upload, not per chunk
+MAX_PENDING = 8                  # uploading, queued or running; more get a 503
+
+if int(PIL.__version__.split(".")[0]) < 13:
+    print(
+        f"\n  WARNING: Pillow {PIL.__version__} has known security holes; 13.0.0 fixes them.\n"
+        "  Run the app from an environment with the versions in requirements.txt (see README)."
+    )
+
 
 def to_tensor(img: Image.Image) -> torch.Tensor:
     """PIL image -> normalised CHW float tensor at 224x224."""
@@ -123,6 +140,9 @@ def tile_images(img: Image.Image, n: int = 3) -> list[Image.Image]:
     return out
 
 
+# Grad mode is per thread, so the global switch above doesn't cover the worker
+# threads that run this.
+@torch.inference_mode()
 def run_batch(tensors: list[torch.Tensor], tta: bool) -> np.ndarray:
     """Return (N, num_classes) probabilities, optionally flip-averaged."""
     batch = torch.stack(tensors)
@@ -206,21 +226,45 @@ def meta():
     }
 
 
-@app.post("/api/predict")
-async def predict(request: Request, tta: bool = False, grid: bool = False):
-    """Classify one square frame. Body is raw JPEG/PNG bytes.
-
-    tta   - average over horizontal and vertical flips (slower, steadier)
-    grid  - also score a 3x3 tiling so the defect can be located
-    """
-    raw = await request.body()
-    if not raw:
-        raise HTTPException(status_code=400, detail="Empty request body.")
+async def read_body(request: Request) -> bytes:
+    """Read the upload, giving up as soon as it's too big or too slow."""
+    too_big = HTTPException(
+        status_code=413, detail=f"Image is larger than {MAX_BODY_BYTES // (1024 * 1024)} MB."
+    )
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        raise too_big
+    # Count the bytes too: chunked uploads don't declare a length.
+    body = bytearray()
     try:
-        img = Image.open(io.BytesIO(raw))
+        async with asyncio.timeout(BODY_TIMEOUT_S):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_BODY_BYTES:
+                    raise too_big
+                body += chunk
+    except TimeoutError:
+        raise HTTPException(status_code=408, detail="Upload took too long.")
+    except ClientDisconnect:
+        raise HTTPException(status_code=400, detail="Upload was cut off.")
+    return bytes(body)
+
+
+def score(raw: bytes, tta: bool, grid: bool) -> dict:
+    """Decode and classify one image. Slow, so it runs in a worker thread."""
+    too_large = HTTPException(
+        status_code=413, detail=f"Image has more than {MAX_PIXELS // 1_000_000} megapixels."
+    )
+    try:
+        img = Image.open(io.BytesIO(raw), formats=IMAGE_FORMATS)
+        if img.width * img.height > MAX_PIXELS:
+            raise too_large
         img.load()
+    except HTTPException:
+        raise
+    except Image.DecompressionBombError:
+        raise too_large
     except Exception:
-        raise HTTPException(status_code=400, detail="Body is not a decodable image.")
+        raise HTTPException(status_code=400, detail="Body is not a decodable JPEG or PNG image.")
 
     started = time.perf_counter()
     # The verdict gets the expensive treatment; the tiles only need to say where,
@@ -231,12 +275,49 @@ async def predict(request: Request, tta: bool = False, grid: bool = False):
         tiles = run_batch([to_tensor(t) for t in tile_images(img, 3)], False)
         result["tiles"] = [{"row": i // 3, "col": i % 3, **summarise(tiles[i])} for i in range(9)]
     result["ms"] = round((time.perf_counter() - started) * 1000, 1)
-    return JSONResponse(result)
+    return result
+
+
+pending = 0  # only touched on the event loop, so it needs no lock
+score_slot = asyncio.Semaphore(1)  # one decoded image in memory at a time
+
+
+@app.post("/api/predict")
+async def predict(request: Request, tta: bool = False, grid: bool = False):
+    """Classify one square frame. Body is raw JPEG/PNG bytes.
+
+    tta   - average over horizontal and vertical flips (slower, steadier)
+    grid  - also score a 3x3 tiling so the defect can be located
+    """
+    global pending
+    if pending >= MAX_PENDING:
+        raise HTTPException(
+            status_code=503, detail="Busy. Try again shortly.", headers={"Retry-After": "1"}
+        )
+    pending += 1
+    try:
+        raw = await read_body(request)
+        if not raw:
+            raise HTTPException(status_code=400, detail="Empty request body.")
+        async with score_slot:
+            return JSONResponse(await run_in_threadpool(score, raw, tta, grid))
+    finally:
+        pending -= 1
+
+
+class FreshStaticFiles(StaticFiles):
+    """Makes browsers check for a newer file each time, so an old page can't be
+    paired with a new app.js. Unchanged files still come from the cache."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 # Mounted last so /api/* wins. Serving static/ at the root means the page uses
 # the same relative paths here as it does on a static host, where static/ IS the root.
-app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
+app.mount("/", FreshStaticFiles(directory=STATIC, html=True), name="static")
 
 
 # --------------------------------------------------------------------------

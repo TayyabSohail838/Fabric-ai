@@ -1,5 +1,6 @@
 /* Fabric inspection - camera capture, live scanning, readout.
-   The model runs on this device via onnxruntime-web. No frames leave the browser. */
+   The model runs on this device via onnxruntime-web. Live frames never leave the
+   browser; captures are also sent to Supabase when supabase-config.js is set up. */
 (() => {
   "use strict";
 
@@ -11,6 +12,8 @@
   const tileGrid = $("tile-grid");
   const note = $("viewport-note");
   const freeze = $("freeze");
+  const held = $("held");
+  const heldCtx = held.getContext("2d");
 
   const btnLive = $("btn-live");
   const btnLiveText = $("btn-live-text");
@@ -35,6 +38,16 @@
   const barsEl = $("bars");
   const logStrip = $("log-strip");
   const logEmpty = $("log-empty");
+  const cloudWarn = $("cloud-warn");
+
+  const signal = $("signal");
+  const stopPanel = $("stop");
+  const stopOn = $("stop-on");
+  const stopLimit = $("stop-limit");
+  const stopHold = $("stop-hold");
+  const holdField = $("stop-hold-field");
+  const holdList = $("stop-hold-list");
+  const btnStopTest = $("btn-stop-test");
 
   // Raw class order is fixed by training - must match app.py.
   const CLASSES = [
@@ -55,18 +68,29 @@
 
   const APERTURE_FRACTION = 0.68; // of the shorter side of the viewport
   const SMOOTHING = 0.4;          // EMA weight on the newest live frame
+  const STOP_MIN_READINGS = 3;    // auto-stop needs this many in a row, however slow the device
+  const TEST_ALARM_MS = 6000;
   const MIN_GAP_MS = 33;          // no point scanning faster than the camera delivers
 
   let session = null;
   let stream = null;
   let currentDeviceId = null;
+  let lostDeviceId = null; // set while waiting for a disconnected camera
+  let cameraStarting = false;
+  let recheckCameras = false; // cameras changed while one was being opened
+  let noteTimer = null;
   let rebuilding = false;
   let live = false;
   let busy = false;
   let smoothed = null;
   let timer = null;
+  let alarm = null;        // { test, pct } while the alarm is on
+  let alarmTimer = null;
+  let aboveSince = null;   // when the score went above the auto-stop limit
+  let aboveCount = 0;
   let roundTrips = [];
   const shots = [];
+  let unsaved = 0; // captures not fully saved online since the last Clear
 
   // One scratch canvas per job so the tile loop never fights the thumbnail.
   const work = document.createElement("canvas");
@@ -192,20 +216,29 @@
     return worst;
   }
 
+  // The one place a verdict is decided. The screen, log, CSV and cloud rows
+  // all use it, so "Not sure" can never be recorded as a pass.
+  function judge(probs, t) {
+    const defectProb = 1 - probs[CLEAN];
+    if (defectProb >= t) return "defect";
+    if (probs[CLEAN] >= t) return "pass";
+    return "uncertain";
+  }
+
   function render(probs) {
     const defectProb = 1 - probs[CLEAN];
-    const t = threshold();
+    const result = judge(probs, threshold());
     const worst = worstDefect(probs);
 
     let state, eyebrow, label, hint, meter, conf, raw;
-    if (defectProb >= t) {
+    if (result === "defect") {
       state = "defect";
       eyebrow = "Defect";
       label = CLASSES[worst].label;
       hint = CLASSES[worst].hint;
       meter = conf = defectProb;
       raw = CLASSES[worst].name;
-    } else if (probs[CLEAN] >= t) {
+    } else if (result === "pass") {
       state = "clean";
       eyebrow = "Pass";
       label = "Clean";
@@ -217,9 +250,9 @@
       eyebrow = "Not sure";
       label = "Hold steady";
       hint = `Closest call is ${CLASSES[worst].label} at ${(defectProb * 100).toFixed(0)}%. ` +
-             `Fill the aperture with cloth and hold still, or lower the threshold.`;
+             `Fill the aperture with cloth and hold still, or lower how sure the AI must be.`;
       meter = conf = defectProb;
-      raw = "below threshold";
+      raw = "not sure enough";
     }
 
     verdict.dataset.state = state;
@@ -270,12 +303,17 @@
 
   /* ── Aperture geometry ──────────────────────────────────────── */
 
+  // What's on screen: the camera or, during an alarm, the held frame. Captures
+  // read from here too, so they save what the operator sees.
+  const showingHeld = () => !!alarm && !alarm.test;
+  const picture = () => (showingHeld() ? held : feed);
+
   // Where the reticle sits on screen, and which source pixels that is.
   function geometry() {
     const W = viewport.clientWidth;
     const H = viewport.clientHeight;
-    const vw = feed.videoWidth;
-    const vh = feed.videoHeight;
+    const vw = showingHeld() ? held.width : feed.videoWidth;
+    const vh = showingHeld() ? held.height : feed.videoHeight;
 
     let box;
     if (optFull.checked) {
@@ -309,15 +347,20 @@
 
   /* ── Inference on the current frame ─────────────────────────── */
 
+  // After a disconnect the <video> keeps its last frame, so check the track.
+  const cameraLive = () => !!stream && stream.getVideoTracks()[0]?.readyState === "live";
+
   async function scan({ tta, grid }) {
     const { src } = geometry();
-    if (!src || !session) return null;
+    if (!src || !session || !cameraLive()) return null;
+    const source = stream;
+    const image = picture();
 
     const started = performance.now();
     const views = 1 + (tta ? 2 : 0) + (grid ? 9 : 0);
     const buffer = new Float32Array(views * 3 * PIXELS);
 
-    workCtx.drawImage(feed, src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
+    workCtx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
     readInto(buffer, 0);
 
     let cursor = 3 * PIXELS;
@@ -329,7 +372,7 @@
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3; c++) {
           workCtx.drawImage(
-            feed,
+            image,
             src.sx + (c * src.sw) / 3, src.sy + (r * src.sh) / 3, src.sw / 3, src.sh / 3,
             0, 0, SIDE, SIDE
           );
@@ -340,6 +383,8 @@
     }
 
     const logits = await runBatch(buffer, views);
+    // The camera went away or was switched meanwhile: drop the result.
+    if (stream !== source || !cameraLive()) return null;
 
     // The verdict averages its mirrors; tiles only need to say where.
     let probs = softmax(logits, 0);
@@ -375,8 +420,10 @@
     busy = true;
     const started = performance.now();
     try {
+      if (stopOn.checked) keepFrame(); // the same frame scan() is about to read
       const out = await scan({ tta: optTta.checked, grid: optGrid.checked });
-      if (!out) return schedule(200);
+      if (!out) { resetWatch(); return schedule(200); }
+      if (!live) return; // stopped meanwhile: this result is out of date
       smoothed = smoothed
         ? smoothed.map((p, i) => p * (1 - SMOOTHING) + out.probs[i] * SMOOTHING)
         : out.probs.slice();
@@ -384,6 +431,7 @@
       paintTiles(out.tiles);
       $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
       trackRate(performance.now() - started);
+      watchScore(smoothed, started);
     } catch (err) {
       stopLive();
       showNote("Inference failed: " + err.message, true);
@@ -399,14 +447,18 @@
   }
 
   function startLive() {
-    if (!stream || !session) return;
+    if (!cameraLive() || !session || showingHeld()) return;
+    if (alarm) clearAlarm(); // a test mustn't hide a real alarm
+    siren.unlock(); // browsers only allow sound after a click or key press
     live = true;
     smoothed = null;
     roundTrips = [];
+    resetWatch();
     btnLive.setAttribute("aria-pressed", "true");
     btnLiveText.textContent = "Hold";
     aperture.dataset.state = "live";
     freeze.hidden = true;
+    showStop();
     schedule(0);
   }
 
@@ -417,14 +469,346 @@
     btnLiveText.textContent = "Scan live";
     if (aperture.dataset.state === "live") aperture.dataset.state = "idle";
     $("tally-fps").textContent = "—";
+    resetWatch();
+    showStop();
+  }
+
+  /* ── Auto-stop and alarm ────────────────────────────────────── */
+
+  // Like a loom's stop motion. When the live defect score (100% minus Clean)
+  // stays above the limit for the chosen time, scanning stops on that frame and
+  // the alarm runs until someone clears it. It's separate from the "How
+  // sure the AI must be" setting, which only decides the verdict.
+
+  // A looping sound needs no timers, which browsers slow down in hidden tabs.
+  const siren = (() => {
+    const LOOP_S = 1.6;
+    let ctx = null;
+    let volume = null;
+    let source = null;
+    let voiceTimer = null;
+    let unduck = null;
+
+    function unlock() {
+      try {
+        if (!ctx) {
+          const Audio = window.AudioContext || window.webkitAudioContext;
+          ctx = new Audio();
+          ctx.onstatechange = () => { if (alarm) showSound(); };
+          volume = ctx.createGain();
+          volume.connect(ctx.destination);
+        }
+        if (ctx.state !== "running") ctx.resume().catch(() => {});
+      } catch (err) {
+        console.warn("[alarm] Sound isn't available:", err);
+      }
+    }
+
+    // High-low, twice, then a short rest. Odd harmonics cut through loom noise.
+    function pattern() {
+      const rate = ctx.sampleRate;
+      const buffer = ctx.createBuffer(1, Math.round(rate * LOOP_S), rate);
+      const data = buffer.getChannelData(0);
+      [[0, 988], [0.3, 740], [0.6, 988], [0.9, 740]].forEach(([at, hz]) => {
+        const length = Math.round(rate * 0.26);
+        const first = Math.round(rate * at);
+        for (let i = 0; i < length; i++) {
+          const w = (2 * Math.PI * hz * i) / rate;
+          const edge = Math.min(1, i / (rate * 0.01), (length - i) / (rate * 0.01)); // no clicks
+          data[first + i] = edge * 0.6 * (Math.sin(w) + Math.sin(3 * w) / 3 + Math.sin(5 * w) / 5);
+        }
+      });
+      return buffer;
+    }
+
+    function duck(on) {
+      clearTimeout(unduck);
+      if (volume) volume.gain.value = on ? 0.2 : 1;
+      if (on) unduck = setTimeout(() => duck(false), 6000); // in case "end" never fires
+    }
+
+    // Installed voices only: online ones send the text to another company.
+    function speak(message) {
+      if (!window.speechSynthesis) return;
+      const voice = speechSynthesis.getVoices().find((v) => v.localService && /^en/i.test(v.lang));
+      if (!voice) return; // the siren carries on alone
+      const line = new SpeechSynthesisUtterance(message);
+      line.voice = voice;
+      line.lang = voice.lang;
+      line.onstart = () => { if (source) duck(true); };
+      line.onend = line.onerror = () => duck(false);
+      speechSynthesis.cancel();
+      speechSynthesis.speak(line);
+    }
+
+    function stop() {
+      clearInterval(voiceTimer);
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      if (source) { source.stop(); source.disconnect(); source = null; }
+      duck(false);
+    }
+
+    function start(message) {
+      stop();
+      unlock();
+      if (ctx) {
+        source = ctx.createBufferSource();
+        source.buffer = pattern();
+        source.loop = true;
+        source.connect(volume);
+        source.start();
+      }
+      speak(message);
+      voiceTimer = setInterval(() => speak(message), 7000);
+    }
+
+    if (window.speechSynthesis) speechSynthesis.getVoices(); // starts loading the list
+    return { unlock, start, stop, audible: () => !!ctx && ctx.state === "running" };
+  })();
+
+  function keepFrame() {
+    if (!feed.videoWidth) return;
+    if (held.width !== feed.videoWidth || held.height !== feed.videoHeight) {
+      held.width = feed.videoWidth;
+      held.height = feed.videoHeight;
+    }
+    heldCtx.drawImage(feed, 0, 0);
+  }
+
+  function resetWatch() {
+    aboveSince = null;
+    aboveCount = 0;
+  }
+
+  // The limit is compared with this same whole number, so the alarm can't say
+  // "stopped at 50%" when the limit is 50%.
+  const wholePercent = (score) => Math.round(score * 100);
+
+  function watchScore(probs, at) {
+    const score = 1 - probs[CLEAN];
+    if (!stopOn.checked || wholePercent(score) <= Number(stopLimit.value)) {
+      resetWatch();
+    } else {
+      if (aboveSince === null) aboveSince = at;
+      aboveCount += 1;
+      if (aboveCount >= STOP_MIN_READINGS && at - aboveSince >= Number(stopHold.value)) {
+        const label = CLASSES[worstDefect(probs)].label;
+        stopLive();
+        raiseAlarm(label, score);
+        return;
+      }
+    }
+    showStop(score);
+  }
+
+  function showStop(score) {
+    const limit = stopLimit.value + "%";
+    const pct = score === undefined ? null : wholePercent(score) + "%";
+    $("stop-value").textContent = limit;
+    const hold = stopHold.selectedOptions[0].textContent;
+    if (holdField.textContent !== hold) holdField.textContent = hold;
+    stopLimit.setAttribute("aria-valuetext", limit);
+    $("stop-on-text").textContent = stopOn.checked ? "On" : "Off";
+    btnStopTest.textContent = alarm ? "Clear alarm" : "Test alarm";
+    // While scanning, a test would cover up a real alarm.
+    btnStopTest.disabled = live && !alarm;
+
+    if (showingHeld()) return; // the alarm's own reading stays up
+    let state = "idle";
+    let text = "Ready. Start Scan live to begin watching.";
+    if (!stopOn.checked) {
+      state = "off";
+      text = "Off. Scanning won't stop by itself, and the alarm won't sound.";
+    } else if (live && aboveSince !== null) {
+      state = "above";
+      text = `Above ${limit}. Defect score is ${pct || "being checked"}.`;
+    } else if (live) {
+      state = "watching";
+      text = pct ? `Watching. Defect score is ${pct}.` : "Watching.";
+    }
+    stopPanel.dataset.state = state;
+    $("stop-status").textContent = text;
+    $("stop-fill").style.width = pct || "0%";
+  }
+
+  function showSound() {
+    const base = alarm.test ? "This is a test. It stops by itself."
+      : `Defect score ${alarm.pct}. Check the cloth, then clear the alarm. To save this frame, capture it first.`;
+    $("signal-body").textContent = siren.audible() ? base
+      : base + " The alarm sound is blocked: click anywhere on the page to turn it on.";
+  }
+
+  function raiseAlarm(label, score, test = false) {
+    clearTimeout(alarmTimer);
+    const pct = test ? null : wholePercent(score) + "%";
+    alarm = { test, pct };
+    siren.start(test ? "Alarm test." : `Defect found. ${label}. Check the cloth.`);
+
+    signal.hidden = false;
+    document.body.dataset.alarm = test ? "test" : "defect";
+    if (test) {
+      $("signal-title").textContent = "Alarm test";
+      alarmTimer = setTimeout(clearAlarm, TEST_ALARM_MS);
+    } else {
+      held.hidden = false;
+      freeze.hidden = true;
+      btnLive.disabled = true;
+      aperture.dataset.state = "defect";
+      placeAperture();
+      $("signal-title").textContent = `Scanning stopped: ${label}`;
+      stopPanel.dataset.state = "alarm";
+      $("stop-status").textContent = `Stopped at ${pct}. Closest match: ${label}.`;
+      $("stop-fill").style.width = pct;
+    }
+    showStop();
+    // Give the browser a moment to allow the sound before saying it's blocked.
+    $("signal-body").textContent = "";
+    setTimeout(() => { if (alarm) showSound(); }, 300);
+  }
+
+  function clearAlarm() {
+    if (!alarm) return;
+    const wasHeld = showingHeld();
+    clearTimeout(alarmTimer);
+    alarm = null;
+    siren.stop();
+    signal.hidden = true;
+    delete document.body.dataset.alarm;
+    if (wasHeld) {
+      held.hidden = true;
+      smoothed = null;
+      btnLive.disabled = !cameraLive();
+      placeAperture();
+      // Keep "Camera lost" up if the camera went away during the alarm.
+      if (cameraLive()) resetReadout("Standing by");
+    }
+    showStop();
+  }
+
+  /* "For at least" list. Focus stays on the field throughout, so leaving the
+     field in any way (Tab, or a click elsewhere) closes the list. */
+  let holdActive = 0;
+
+  function buildHoldList() {
+    [...stopHold.options].forEach((option, i) => {
+      const li = document.createElement("li");
+      li.id = "stop-hold-" + i;
+      li.setAttribute("role", "option");
+      li.textContent = option.textContent;
+      li.addEventListener("pointermove", () => setHoldActive(i));
+      li.addEventListener("click", () => chooseHold(i));
+      holdList.appendChild(li);
+    });
+  }
+
+  function setHoldActive(i) {
+    holdActive = Math.max(0, Math.min(holdList.children.length - 1, i));
+    [...holdList.children].forEach((li, n) => li.toggleAttribute("data-active", n === holdActive));
+    holdField.setAttribute("aria-activedescendant", "stop-hold-" + holdActive);
+  }
+
+  // Scrolls only the list, never the page.
+  function showHoldActive() {
+    const li = holdList.children[holdActive];
+    const top = li.offsetTop;
+    const bottom = top + li.offsetHeight;
+    if (top < holdList.scrollTop) holdList.scrollTop = top;
+    else if (bottom > holdList.scrollTop + holdList.clientHeight) holdList.scrollTop = bottom - holdList.clientHeight;
+  }
+
+  function openHold() {
+    holdList.hidden = false;
+    holdField.setAttribute("aria-expanded", "true");
+    [...holdList.children].forEach((li, n) =>
+      li.setAttribute("aria-selected", String(n === stopHold.selectedIndex)));
+    setHoldActive(stopHold.selectedIndex);
+    // If there's no room below, scroll the page rather than open upwards.
+    holdList.scrollIntoView({ block: "nearest" });
+    showHoldActive();
+  }
+
+  function closeHold() {
+    holdList.hidden = true;
+    holdField.setAttribute("aria-expanded", "false");
+    holdField.removeAttribute("aria-activedescendant");
+  }
+
+  function chooseHold(i) {
+    closeHold();
+    if (i === stopHold.selectedIndex) return; // don't restart the count for nothing
+    stopHold.selectedIndex = i;
+    stopHold.dispatchEvent(new Event("change"));
+  }
+
+  function holdKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") {
+      const wasOpen = !holdList.hidden;
+      closeHold();
+      // Esc must always reach the alarm too.
+      if (wasOpen && !alarm) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    const last = holdList.children.length - 1;
+    const moves = { ArrowDown: holdActive + 1, ArrowUp: holdActive - 1, Home: 0, End: last };
+    const isSelect = e.key === "Enter" || e.key === " ";
+    if (!isSelect && !(e.key in moves)) return;
+    // Otherwise Space would also take a capture.
+    e.preventDefault();
+    e.stopPropagation();
+    if (holdList.hidden) {
+      if (!e.repeat) openHold();
+    } else if (isSelect) {
+      if (!e.repeat) chooseHold(holdActive);
+    } else {
+      setHoldActive(moves[e.key]);
+      showHoldActive();
+    }
+  }
+
+  function loadStopSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("fabric.autoStop")) || {};
+      stopOn.checked = saved.on !== false;
+      if (Number.isInteger(saved.limit) && saved.limit >= 1 && saved.limit <= 99) stopLimit.value = saved.limit;
+      if ([...stopHold.options].some((o) => o.value === saved.hold)) stopHold.value = saved.hold;
+    } catch {
+      stopOn.checked = true; // storage blocked or damaged: use the defaults
+    }
+  }
+
+  function changeStopSettings() {
+    // The scale runs 0-100, but 0 would always stop and 100 never would.
+    stopLimit.value = Math.max(1, Math.min(99, Number(stopLimit.value)));
+    resetWatch(); // time above the old limit doesn't count towards the new one
+    showStop();
+    try {
+      localStorage.setItem("fabric.autoStop", JSON.stringify({
+        on: stopOn.checked, limit: Number(stopLimit.value), hold: stopHold.value,
+      }));
+    } catch {
+      /* storage blocked: settings last until the page is reloaded */
+    }
   }
 
   /* ── Cloud log (Supabase) ───────────────────────────────────── */
 
   // Optional. Each capture is also inserted into Supabase when
-  // supabase-config.js is present. Every failure path ends in a console
-  // message - the camera, inference and local log never wait on the network.
+  // supabase-config.js is present. The camera, inference and local log never
+  // wait on the network. log() resolves to null when all is well (or cloud
+  // saving isn't set up), otherwise to a short description of what's missing.
   const INSERT_TIMEOUT_MS = 8000;
+  const UPLOAD_TIMEOUT_MS = 15000;
+  const NOT_SAVED = "not saved online";
+
+  // Rejects if `work` takes too long, so a stalled request can't hide a failure.
+  function withTimeout(work, ms) {
+    let timeout;
+    return Promise.race([
+      work,
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("timed out")), ms); }),
+    ]).finally(() => clearTimeout(timeout));
+  }
 
   const newId = () =>
     self.crypto && crypto.randomUUID
@@ -448,11 +832,13 @@
     const cfg = window.FABRIC_SUPABASE || {};
     if (!cfg.url || !cfg.anonKey) {
       console.info("[cloud] No supabase-config.js - captures stay local only.");
-      return { log() {}, newSession() {} };
+      return { enabled: false, async log() { return null; }, newSession() {} };
     }
+    // Set up but unusable: every capture must say it wasn't saved.
+    const broken = { enabled: true, async log() { return NOT_SAVED; }, newSession() {} };
     if (!window.supabase || !window.supabase.createClient) {
       console.warn("[cloud] Supabase client did not load (offline or CDN blocked) - captures stay local only.");
-      return { log() {}, newSession() {} };
+      return broken;
     }
 
     let client;
@@ -462,7 +848,7 @@
       });
     } catch (err) {
       console.warn("[cloud] Bad Supabase config - captures stay local only.", err);
-      return { log() {}, newSession() {} };
+      return broken;
     }
 
     const table = cfg.table || "captures";
@@ -477,7 +863,7 @@
           contentType: "image/jpeg",
           upsert: false,
         });
-        const { error } = await query;
+        const { error } = await withTimeout(query, UPLOAD_TIMEOUT_MS);
         if (error) {
           console.warn("[cloud] Image upload rejected:", error.message || error);
           return null;
@@ -490,29 +876,41 @@
     }
 
     async function insert(row, blob) {
+      const send = () => withTimeout(client.from(table).insert(row), INSERT_TIMEOUT_MS);
+      const missing = [];
       try {
         if (blob) {
           const fileName = `${device}/${sessionId}_${Date.now()}_${row.class_name}.jpg`;
           const imagePath = await uploadImage(blob, fileName);
           if (imagePath) row.image_path = imagePath;
         }
+        if (!row.image_path) missing.push("image");
         // No .select() afterwards: the anon role may insert but not read back.
-        let query = client.from(table).insert(row);
-        if (AbortSignal.timeout) query = query.abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
-        let { error } = await query;
+        let { error } = await send();
         if (error && row.true_class && /true_class/.test(error.message || "")) {
           // Table predates the column: keep the capture, drop the label.
           console.warn("[cloud] Run supabase/captures.sql again to store operator labels.");
           delete row.true_class;
-          ({ error } = await client.from(table).insert(row));
+          missing.push("label");
+          ({ error } = await send());
         }
-        if (error) console.warn("[cloud] Insert rejected:", error.message || error, row);
+        if (error && row.verdict === "uncertain" && /verdict_check/.test(error.message || "")) {
+          // Table only allows defect/pass. Saving this as either would be wrong.
+          console.warn("[cloud] Run supabase/captures.sql again to store \"Not sure\" captures.");
+        }
+        if (error) {
+          console.warn("[cloud] Insert rejected:", error.message || error, row);
+          return NOT_SAVED;
+        }
+        return missing.length ? `${missing.join(" and ")} ${NOT_SAVED}` : null;
       } catch (err) {
         console.warn("[cloud] Insert failed (offline?):", err.message || err, row);
+        return NOT_SAVED;
       }
     }
 
     return {
+      enabled: true,
       log(shot, blob) {
         const probabilities = {};
         CLASSES.forEach((c, i) => { probabilities[c.name] = Number(shot.probs[i].toFixed(6)); });
@@ -520,19 +918,19 @@
           captured_at: shot.at,
           session_id: sessionId,
           device_id: device,
-          verdict: shot.defect ? "defect" : "pass",
+          verdict: shot.verdict,
           class_name: shot.name,
           confidence: Number(shot.conf.toFixed(6)),
           probabilities,
-          threshold: threshold(),
+          threshold: shot.threshold,
           model: MODEL_NAME,
         };
         // class_name is only the model's guess. The operator's label is what
         // retraining learns from. It's left off when unset, so tables that
         // predate the true_class column still accept unlabelled rows.
         if (shot.truth) row.true_class = shot.truth;
-        // Fire and forget: never awaited by the capture path.
-        insert(row, blob);
+        // The capture path never awaits this; addShot only uses it to flag problems.
+        return insert(row, blob);
       },
       // Clearing the log starts a new scan session, so rows from separate
       // rolls of cloth don't share an id.
@@ -543,11 +941,13 @@
   /* ── Capture ────────────────────────────────────────────────── */
 
   async function capture() {
-    if (!stream || !session) return;
+    // The button is off while a capture runs. Space has to respect that too.
+    if (btnCapture.disabled || !cameraLive() || !session) return;
     const { src } = geometry();
     if (!src) return;
+    const truth = optTruth.value || null; // the label for this frame
 
-    thumbCtx.drawImage(feed, src.sx, src.sy, src.sw, src.sh, 0, 0, 256, 256);
+    thumbCtx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, 256, 256);
     const thumb = thumbCanvas.toDataURL("image/jpeg", 0.72);
     const blobPromise = new Promise((resolve) => thumbCanvas.toBlob(resolve, "image/jpeg", 0.85));
     freeze.src = thumb;
@@ -563,41 +963,41 @@
         render(out.probs);
         paintTiles(out.tiles);
         $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
-        addShot(thumb, out.probs, blobPromise);
+        addShot(thumb, out.probs, blobPromise, truth);
       }
     } catch (err) {
       showNote("Capture failed: " + err.message, true);
     } finally {
-      btnCapture.disabled = false;
+      btnCapture.disabled = !cameraLive();
       if (!live) setTimeout(() => { freeze.hidden = true; }, 600);
     }
   }
 
-  function addShot(thumb, probs, blobPromise) {
-    const defectProb = 1 - probs[CLEAN];
-    const isDefect = defectProb >= threshold();
-    const shown = isDefect ? CLASSES[worstDefect(probs)] : CLASSES[CLEAN];
-    const conf = isDefect ? defectProb : probs[CLEAN];
+  function addShot(thumb, probs, blobPromise, truth) {
+    const t = threshold();
+    const result = judge(probs, t);
+    // As on screen: anything short of a pass names its closest defect.
+    const shown = result === "pass" ? CLASSES[CLEAN] : CLASSES[worstDefect(probs)];
+    const conf = result === "pass" ? probs[CLEAN] : 1 - probs[CLEAN];
+    const label = result === "uncertain" ? "Not sure" : shown.label;
     const at = new Date();
 
-    const truth = optTruth.value || null;
-    const shot = { at: at.toISOString(), label: shown.label, name: shown.name, conf, probs, defect: isDefect, truth };
+    // Each label is for one capture. A leftover one would mislabel the next
+    // cloth. Keep it if the operator has already picked a new one.
+    if (truth && optTruth.value === truth) optTruth.value = "";
+
+    const shot = { at: at.toISOString(), label, name: shown.name, conf, probs, verdict: result, threshold: t, truth };
     shots.unshift(shot);
-    if (blobPromise && blobPromise.then) {
-      blobPromise.then((b) => cloud.log(shot, b));
-    } else {
-      cloud.log(shot);
-    }
 
     const li = document.createElement("li");
     li.className = "shot";
-    li.dataset.defect = isDefect ? "1" : "0";
+    li.dataset.verdict = result;
     li.innerHTML =
       `<img alt="Capture at ${at.toLocaleTimeString()}">` +
-      `<div class="shot__meta"><div class="shot__class"></div><span class="shot__sub"></span></div>`;
+      `<div class="shot__meta"><div class="shot__class"></div><span class="shot__sub"></span><span class="shot__cloud" hidden></span></div>`;
     li.querySelector("img").src = thumb;
-    li.querySelector(".shot__class").textContent = shown.label;
-    const marked = truth && truth !== shown.name
+    li.querySelector(".shot__class").textContent = label;
+    const marked = truth && (result === "uncertain" || truth !== shown.name)
       ? ` · marked ${CLASSES.find((c) => c.name === truth).label}` : "";
     li.querySelector(".shot__sub").textContent =
       `${(conf * 100).toFixed(0)}% · ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}${marked}`;
@@ -608,20 +1008,41 @@
     btnExport.disabled = false;
     btnClear.disabled = false;
     updateTally();
+
+    blobPromise.then((b) => cloud.log(shot, b)).then((problem) => {
+      if (!problem) return;
+      const tag = li.querySelector(".shot__cloud");
+      tag.textContent = problem;
+      tag.hidden = false;
+      unsaved += 1; // counts even if the log has been cleared since
+      showUnsaved();
+    });
+  }
+
+  function showUnsaved() {
+    cloudWarn.hidden = unsaved === 0;
+    // Set only when needed, so screen readers announce each new problem once.
+    cloudWarn.textContent = unsaved === 0 ? ""
+      : `${unsaved} ${unsaved === 1 ? "capture wasn't" : "captures weren't"} fully saved online. ` +
+        "Check the internet connection, and that the Supabase project isn't paused. " +
+        "Export the CSV before clearing the log or closing this page. The CSV doesn't include images.";
   }
 
   function updateTally() {
     const total = shots.length;
-    const defects = shots.filter((s) => s.defect).length;
+    const defects = shots.filter((s) => s.verdict === "defect").length;
+    const unsure = shots.filter((s) => s.verdict === "uncertain").length;
+    const decided = total - unsure; // "Not sure" is neither a defect nor a pass
     $("tally-total").textContent = String(total);
     $("tally-defects").textContent = String(defects);
-    $("tally-rate").textContent = total ? ((defects / total) * 100).toFixed(0) + "%" : "—";
+    $("tally-unsure").textContent = String(unsure);
+    $("tally-rate").textContent = decided ? ((defects / decided) * 100).toFixed(0) + "%" : "—";
   }
 
   function exportCsv() {
     const head = ["captured_at", "verdict", "class", "confidence", "true_class"].concat(CLASSES.map((c) => "p_" + c.name));
     const rows = shots.slice().reverse().map((s) =>
-      [s.at, s.defect ? "defect" : "pass", s.name, s.conf.toFixed(4), s.truth || ""]
+      [s.at, s.verdict, s.name, s.conf.toFixed(4), s.truth || ""]
         .concat(s.probs.map((p) => p.toFixed(4)))
         .join(",")
     );
@@ -640,6 +1061,9 @@
     logEmpty.hidden = false;
     btnExport.disabled = true;
     btnClear.disabled = true;
+    optTruth.value = "";
+    unsaved = 0;
+    showUnsaved();
     updateTally();
     cloud.newSession();
   }
@@ -647,6 +1071,7 @@
   /* ── Camera ─────────────────────────────────────────────────── */
 
   function showNote(text, isError) {
+    clearTimeout(noteTimer); // or an older hint's timer would hide this one
     note.textContent = text;
     note.hidden = false;
     note.classList.toggle("viewport__note--error", !!isError);
@@ -661,6 +1086,9 @@
     // camera - and kill the live loop - every time the list refreshes.
     rebuilding = true;
     cameraSelect.innerHTML = "";
+    // With nothing selected, picking any camera counts as a change - even if
+    // there's only one left.
+    if (lostDeviceId !== null) cameraSelect.add(new Option("Disconnected", ""));
     cams.forEach((cam, i) => {
       const opt = document.createElement("option");
       opt.value = cam.deviceId;
@@ -668,13 +1096,80 @@
       if (cam.deviceId === currentDeviceId) opt.selected = true;
       cameraSelect.appendChild(opt);
     });
-    cameraSelect.disabled = cams.length < 2;
+    cameraSelect.disabled = cams.length < (lostDeviceId !== null ? 1 : 2);
     rebuilding = false;
   }
 
+  const idleHint = vHint.innerHTML; // our own markup from index.html
+
+  // Clear the readout. The last verdict is about cloth that's no longer in view.
+  function resetReadout(eyebrow) {
+    verdict.dataset.state = "idle";
+    aperture.dataset.state = "idle";
+    vEyebrow.textContent = eyebrow;
+    vLabel.textContent = "—";
+    vHint.innerHTML = idleHint;
+    vFill.style.width = "0%";
+    vConf.textContent = "--.-%";
+    vRaw.textContent = "—";
+    paintBars(CLASSES.map(() => 0), -1);
+    [...tileGrid.children].forEach((c) => {
+      c.style.backgroundColor = "transparent";
+      c.dataset.hit = "0";
+      c.firstChild.textContent = "";
+    });
+  }
+
+  function cameraLost(source) {
+    if (stream !== source) return; // an old stream, already replaced
+    stopLive();
+    stream = null;
+    lostDeviceId = currentDeviceId || "";
+    currentDeviceId = null;
+    smoothed = null;
+    feed.srcObject = null; // don't leave the last frame up looking live
+    freeze.hidden = true;
+    btnLive.disabled = true;
+    btnCapture.disabled = true;
+
+    resetReadout("Camera lost");
+    vHint.textContent = "Nothing is being inspected.";
+    showNote("Camera disconnected. Inspection has stopped. Reconnect it, or choose another camera above.", true);
+    listCameras().catch(() => {});
+  }
+
+  // Reconnect only to the camera that was lost. Taking whichever is available
+  // could silently switch to one that isn't pointing at the cloth.
+  async function onDeviceChange() {
+    if (cameraStarting) { recheckCameras = true; return; }
+    if (lostDeviceId === null) return;
+    await listCameras();
+    if (cameraStarting) { recheckCameras = true; return; }
+    if (lostDeviceId === null) return;
+    if (lostDeviceId && [...cameraSelect.options].some((o) => o.value === lostDeviceId)) {
+      await startCamera(lostDeviceId);
+    }
+  }
+
   async function startCamera(deviceId) {
+    if (cameraStarting) return;
+    cameraStarting = true;
+    try {
+      await openCamera(deviceId);
+    } finally {
+      cameraStarting = false;
+    }
+    // One recheck per missed change, so a camera that won't open can't loop.
+    if (recheckCameras) {
+      recheckCameras = false;
+      await onDeviceChange();
+    }
+  }
+
+  async function openCamera(deviceId) {
     stopLive();
     if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
     const video = deviceId
       ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
       : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } };
@@ -692,17 +1187,23 @@
       btnCapture.disabled = true;
       return;
     }
-    feed.srcObject = stream;
-    await feed.play().catch(() => {});
-    btnLive.disabled = false;
-    btnCapture.disabled = false;
-
-    const track = stream.getVideoTracks()[0];
+    const opened = stream;
+    const track = opened.getVideoTracks()[0];
     const s = track.getSettings ? track.getSettings() : {};
     currentDeviceId = s.deviceId || deviceId || null;
+    if (lostDeviceId !== null) resetReadout("Standing by");
+    lostDeviceId = null;
+    // Fires on unplug or revoked permission, but not on our own track.stop().
+    track.addEventListener("ended", () => cameraLost(opened));
+    feed.srcObject = opened;
+    await feed.play().catch(() => {});
+    if (stream !== opened) return; // lost while starting
+    btnLive.disabled = showingHeld(); // clear the alarm first
+    btnCapture.disabled = false;
+
     const size = s.width && s.height ? `${s.width}×${s.height}. ` : "";
     showNote(`Point the aperture at the cloth. ${size}Space captures, L scans live.`);
-    setTimeout(hideNote, 4200);
+    noteTimer = setTimeout(hideNote, 4200);
     placeAperture();
     await listCameras();
   }
@@ -714,7 +1215,7 @@
   btnExport.addEventListener("click", exportCsv);
   btnClear.addEventListener("click", clearLog);
   cameraSelect.addEventListener("change", () => {
-    if (rebuilding || cameraSelect.value === currentDeviceId) return;
+    if (rebuilding || !cameraSelect.value || cameraSelect.value === currentDeviceId) return;
     startCamera(cameraSelect.value);
   });
 
@@ -727,7 +1228,21 @@
       });
     }
   });
-  optFull.addEventListener("change", () => { placeAperture(); smoothed = null; });
+  optFull.addEventListener("change", () => { placeAperture(); smoothed = null; resetWatch(); });
+
+  stopOn.addEventListener("change", changeStopSettings);
+  stopLimit.addEventListener("input", changeStopSettings);
+  stopHold.addEventListener("change", changeStopSettings);
+  buildHoldList();
+  holdField.addEventListener("click", () => (holdList.hidden ? openHold() : closeHold()));
+  holdField.addEventListener("keydown", holdKey);
+  holdField.addEventListener("blur", closeHold);
+  holdList.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus on the field
+  btnStopTest.addEventListener("click", () => (alarm ? clearAlarm() : raiseAlarm(null, null, true)));
+  $("btn-signal-clear").addEventListener("click", clearAlarm);
+  // If the browser blocked the sound, the next click or key press allows it.
+  ["pointerdown", "keydown"].forEach((type) =>
+    document.addEventListener(type, () => { if (alarm) siren.unlock(); }, true));
   optThreshold.addEventListener("input", () => {
     thresholdOut.textContent = optThreshold.value + "%";
     if (smoothed) render(smoothed);
@@ -737,8 +1252,11 @@
   feed.addEventListener("loadedmetadata", placeAperture);
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && alarm) { e.preventDefault(); clearAlarm(); return; }
     if (e.target.matches("input,select,textarea")) return;
-    if (e.code === "Space") { e.preventDefault(); capture(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts, e.g. Ctrl+L
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) capture(); }
+    else if (e.repeat) return; // a held key counts once
     else if (e.key === "l" || e.key === "L") { live ? stopLive() : startLive(); }
     else if (e.key === "g" || e.key === "G") { optGrid.checked = !optGrid.checked; optGrid.dispatchEvent(new Event("change")); }
   });
@@ -793,6 +1311,9 @@
     buildBars();
     paintBars(CLASSES.map(() => 0), -1);
     thresholdOut.textContent = optThreshold.value + "%";
+    $("cloud-note").hidden = !cloud.enabled;
+    loadStopSettings();
+    showStop();
 
     showNote("Loading the model… (26 MB, cached after the first visit)");
     try {
@@ -819,6 +1340,9 @@
       showNote("This browser will not share a camera over an insecure connection. Open the app on localhost or over HTTPS.", true);
       return;
     }
+    navigator.mediaDevices.addEventListener("devicechange", () => {
+      onDeviceChange().catch((err) => console.warn("[camera] Reconnect failed:", err));
+    });
     await startCamera(null);
   })();
 })();

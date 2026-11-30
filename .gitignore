@@ -12,6 +12,11 @@ venv/
 # static/supabase-config.example.js.
 static/supabase-config.js
 
+# Supabase secret key for tools/sync_from_supabase.py - never commit it
+.env
+.env.*
+supabase-secret-key*
+
 # Tooling scratch
 .playwright-mcp/
 *.log

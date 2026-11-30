@@ -9,4 +9,7 @@ fabric_model.pt
 .venv/
 __pycache__/
 .certs/
+.env
+.env.*
+supabase-secret-key*
 README.md

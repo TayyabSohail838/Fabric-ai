@@ -8,7 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
+     together (here and for app.js) if a browser ever mixes old and new files. -->
+<link rel="stylesheet" href="styles.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -17,6 +19,16 @@
 <script src="supabase-config.js"></script>
 </head>
 <body>
+
+<!-- Fixed, so it's in view wherever the page is scrolled. -->
+<div class="signal" id="signal" hidden>
+  <span class="signal__lamp" aria-hidden="true"></span>
+  <div class="signal__text" role="alert">
+    <p class="signal__title" id="signal-title"></p>
+    <p class="signal__body" id="signal-body"></p>
+  </div>
+  <button class="btn signal__clear" id="btn-signal-clear" type="button">Clear alarm <kbd>esc</kbd></button>
+</div>
 
 <header class="masthead">
   <div class="mark">
@@ -46,6 +58,8 @@
   <section class="stage" aria-label="Camera">
     <div class="viewport" id="viewport">
       <video id="feed" playsinline muted autoplay></video>
+      <!-- the frame that set off the alarm, held until it's cleared -->
+      <canvas class="viewport__held" id="held" hidden></canvas>
 
       <!-- the pick glass: what the model actually sees -->
       <div class="aperture" id="aperture" data-state="idle">
@@ -72,7 +86,7 @@
         <span class="btn__dot" aria-hidden="true"></span><span id="btn-live-text">Scan live</span>
       </button>
       <button class="btn" id="btn-capture" type="button">Capture <kbd>space</kbd></button>
-      <label class="truth" title="What the cloth under the aperture really is. Saved with each capture and used as the training label.">
+      <label class="truth" title="What the cloth under the aperture really is. Saved with the next capture as its training label, then reset.">
         <span>Cloth is</span>
         <select id="opt-truth"><option value="">Not labelled</option></select>
       </label>
@@ -84,7 +98,7 @@
       </div>
 
       <label class="dial">
-        <span>Call a defect above</span>
+        <span>How sure the AI must be</span>
         <input type="range" id="opt-threshold" min="40" max="95" step="5" value="60">
         <output id="threshold-out">60%</output>
       </label>
@@ -116,9 +130,52 @@
       <dl class="tally" id="tally">
         <div><dt>Captures</dt><dd class="mono" id="tally-total">0</dd></div>
         <div><dt>Defects</dt><dd class="mono" id="tally-defects">0</dd></div>
-        <div><dt>Defect rate</dt><dd class="mono" id="tally-rate">&mdash;</dd></div>
+        <div><dt>Not sure</dt><dd class="mono" id="tally-unsure">0</dd></div>
+        <div title="Defects as a share of captures with a verdict. Not sure is left out."><dt>Defect rate</dt><dd class="mono" id="tally-rate">&mdash;</dd></div>
         <div><dt>Scan rate</dt><dd class="mono" id="tally-fps">&mdash;</dd></div>
       </dl>
+    </div>
+
+    <div class="panel stop" id="stop" data-state="idle">
+      <div class="stop__head">
+        <h2 class="panel__title">Auto-stop</h2>
+        <label class="switch"><input type="checkbox" id="stop-on" aria-label="Auto-stop"><span id="stop-on-text">On</span></label>
+      </div>
+      <p class="stop__limit">
+        <output class="stop__value" id="stop-value" for="stop-limit">80%</output>
+        <span>Scanning stops and the alarm sounds when the defect score stays above this.</span>
+      </p>
+      <div class="gauge">
+        <div class="gauge__ticks" aria-hidden="true"></div>
+        <div class="gauge__track" aria-hidden="true"><div class="gauge__fill" id="stop-fill"></div></div>
+        <input class="gauge__limit" type="range" id="stop-limit" min="0" max="100" step="1" value="80" aria-label="Stop above this defect score, percent">
+        <div class="gauge__ends" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+      </div>
+      <div class="stop__row">
+        <div class="truth"><span id="stop-hold-label">For at least</span>
+          <!-- Browsers choose which way a native list opens. This one always opens
+               down; the hidden select below holds its options and value. -->
+          <div class="pick">
+            <div class="pick__field" id="stop-hold-field" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="stop-hold-list" aria-labelledby="stop-hold-label"></div>
+            <ul class="pick__list" id="stop-hold-list" role="listbox" aria-labelledby="stop-hold-label" hidden></ul>
+          </div>
+          <select id="stop-hold" hidden>
+            <option value="500">0.5 seconds</option>
+            <option value="1000" selected>1 second</option>
+            <option value="2000">2 seconds</option>
+            <option value="3000">3 seconds</option>
+            <option value="4000">4 seconds</option>
+            <option value="5000">5 seconds</option>
+            <option value="6000">6 seconds</option>
+            <option value="7000">7 seconds</option>
+            <option value="8000">8 seconds</option>
+            <option value="9000">9 seconds</option>
+            <option value="10000">10 seconds</option>
+          </select>
+        </div>
+        <button class="btn btn--quiet" id="btn-stop-test" type="button">Test alarm</button>
+      </div>
+      <p class="stop__status" id="stop-status"></p>
     </div>
   </section>
 </main>
@@ -132,11 +189,13 @@
       <button class="btn btn--quiet" id="btn-clear" type="button" disabled>Clear</button>
     </div>
   </div>
+  <p class="log__note" id="cloud-note" hidden>Each capture is sent to this site's online database (Supabase): its image, result, settings, time, any label you choose, and random IDs for this browser and session. Live video isn't sent.</p>
+  <p class="log__warn" id="cloud-warn" role="alert" hidden></p>
   <ol class="log__strip" id="log-strip">
     <li class="log__empty" id="log-empty">Captures land here. Each one keeps its thumbnail, class and confidence.</li>
   </ol>
 </section>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -102,6 +102,8 @@ kbd{
   background:#100F0B;border:1px solid var(--rule);border-radius:4px;box-shadow:var(--shadow);
 }
 #feed{width:100%;height:100%;object-fit:cover;display:block;background:#100F0B}
+.viewport__held{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewport__held[hidden]{display:none}
 .viewport__freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 .viewport__note{
@@ -219,7 +221,13 @@ kbd{
 .dial output{font-family:var(--mono);font-size:11px;color:var(--ink-2);min-width:38px}
 
 /* --- Readout ----------------------------------------------------- */
-.readout{display:flex;flex-direction:column;gap:14px}
+/* As tall as the stage, so both columns end level. The panels share any spare
+   height. The camera view never stretches: its size sets the scanned area. */
+.readout{display:flex;flex-direction:column;gap:14px;align-self:stretch}
+.readout>.panel{display:flex;flex-direction:column;flex:1 0 auto}
+.readout .bars{flex:1;justify-content:space-between}
+.readout .tally{flex:1;align-content:space-between}
+.readout>.stop{justify-content:space-between}
 
 .verdict{
   background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--rule);
@@ -276,6 +284,113 @@ kbd{
 }
 .tally dd{margin:0;font-size:15px;font-weight:600}
 
+/* --- Auto-stop ----------------------------------------------------- */
+.stop{border-left:4px solid var(--rule);transition:border-color .2s}
+.stop[data-state="watching"]{border-left-color:var(--indigo)}
+.stop[data-state="above"]{border-left-color:var(--brass)}
+.stop[data-state="alarm"]{border-color:var(--madder)}
+.stop__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.stop__head .panel__title{margin:0}
+.stop__limit{display:flex;align-items:center;gap:14px;margin:0 0 14px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.stop__value{
+  /* Not the display face: its low figures make 80% look like 8o%. */
+  flex:none;min-width:3ch;font-family:var(--mono);font-weight:600;font-size:30px;
+  line-height:1;letter-spacing:-.06em;color:var(--ink);
+}
+.stop[data-state="off"] :is(.stop__limit,.gauge,.pick__field){opacity:.5}
+
+/* One 0-100 scale for both the live score and the limit. The thumb is 16px
+   wide, so the scale is inset by half that to line up with its centre. */
+.gauge{position:relative;padding:9px 8px 0}
+.gauge__ticks{
+  height:7px;
+  background:
+    linear-gradient(var(--brass),var(--brass)) 100% 0/1px 100% no-repeat,
+    repeating-linear-gradient(90deg,var(--brass) 0 1px,transparent 1px 10%);
+}
+.gauge__track{height:8px;background:var(--greige);border-radius:2px;overflow:hidden}
+.gauge__fill{height:100%;width:0;background:var(--indigo);transition:width .15s linear}
+.stop:is([data-state="above"],[data-state="alarm"]) .gauge__fill{background:var(--madder)}
+.gauge__limit{
+  position:absolute;left:0;top:0;width:100%;height:32px;margin:0;
+  appearance:none;-webkit-appearance:none;background:none;cursor:ew-resize;
+}
+.gauge__limit::-webkit-slider-runnable-track{height:32px;background:none}
+.gauge__limit::-moz-range-track{height:32px;background:none}
+.gauge__limit::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:32px;border:0;border-radius:0;
+  background:
+    linear-gradient(var(--ink),var(--ink)) 50% 0/2px 100% no-repeat,
+    linear-gradient(var(--ink),var(--ink)) 50% 0/12px 7px no-repeat;
+}
+.gauge__limit::-moz-range-thumb{
+  width:16px;height:32px;border:0;border-radius:0;
+  background:
+    linear-gradient(var(--ink),var(--ink)) 50% 0/2px 100% no-repeat,
+    linear-gradient(var(--ink),var(--ink)) 50% 0/12px 7px no-repeat;
+}
+.gauge__ends{
+  display:flex;justify-content:space-between;margin:10px 0 0;
+  font-family:var(--mono);font-size:9px;color:var(--ink-3);
+}
+.stop__row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pick{position:relative}
+.pick__field{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:112px;
+  font-size:13px;color:var(--ink);background:var(--paper);
+  border:1px solid var(--rule);border-radius:3px;padding:6px 10px;cursor:pointer;user-select:none;
+}
+.pick__field::after{
+  content:"";width:6px;height:6px;margin-top:-3px;
+  border:solid var(--ink-2);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+.pick__field:hover,.pick__field[aria-expanded="true"]{border-color:var(--ink-3)}
+.pick__field:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pick__list{
+  position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:100%;
+  /* About five and a half rows: short enough to fit above the end of the page,
+     so opening it never makes the page longer. */
+  max-height:156px;overflow-y:scroll;overscroll-behavior:contain;scroll-margin:8px;
+  margin:0;padding:4px 0;list-style:none;white-space:nowrap;
+  background:var(--paper);border:1px solid var(--rule);border-radius:3px;box-shadow:var(--shadow);
+}
+.pick__list[hidden]{display:none}
+/* Always-visible scrollbar, so it's clear there are more options. */
+.pick__list::-webkit-scrollbar{width:10px}
+.pick__list::-webkit-scrollbar-track{background:var(--greige)}
+.pick__list::-webkit-scrollbar-thumb{background:var(--brass);border:2px solid var(--greige);border-radius:5px}
+@supports not selector(::-webkit-scrollbar){
+  .pick__list{scrollbar-width:thin;scrollbar-color:var(--brass) var(--greige)}
+}
+.pick__list li{padding:5px 10px;font-size:13px;line-height:1.35;color:var(--ink);cursor:pointer}
+.pick__list li[data-active]{background:var(--greige)}
+.pick__list li[aria-selected="true"]{background:var(--indigo);color:var(--paper)}
+.pick__list li[aria-selected="true"][data-active]{background:var(--indigo-deep)}
+.stop__status{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink-2);min-height:1.45em}
+.stop[data-state="alarm"] .stop__status{color:var(--madder);font-weight:600}
+
+/* The signal: a red frame and bar that can be seen from across the floor.
+   One pulse a second, well under the three-flash safety limit. */
+.signal{
+  position:fixed;z-index:41;top:0;left:0;right:0;
+  display:flex;align-items:center;gap:16px;padding:16px clamp(18px,3vw,32px);
+  background:var(--madder);color:var(--paper);
+}
+.signal[hidden]{display:none}
+.signal__lamp{
+  flex:none;width:26px;height:26px;border-radius:50%;
+  background:var(--paper);border:5px solid var(--madder-soft);animation:signal 1s ease-in-out infinite;
+}
+.signal__text{flex:1;min-width:0}
+.signal__title{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(19px,2.6vw,28px);line-height:1.05;letter-spacing:-.03em}
+.signal__body{margin:4px 0 0;font-size:13px;line-height:1.4}
+.signal__clear{flex:none}
+body[data-alarm]::after{
+  content:"";position:fixed;z-index:40;inset:0;pointer-events:none;
+  border:10px solid var(--madder);animation:signal 1s ease-in-out infinite;
+}
+@keyframes signal{50%{opacity:.3}}
+
 /* --- Capture log -------------------------------------------------- */
 .log{margin-top:22px;border-top:1px solid var(--rule);padding-top:14px}
 .log__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -288,16 +403,24 @@ kbd{
   list-style:none;margin:0;padding:0 0 8px;display:flex;gap:10px;
   overflow-x:auto;scrollbar-width:thin;
 }
+.log__note{margin:0 0 12px;font-size:12px;line-height:1.5;color:var(--ink-3);max-width:78ch}
+.log__warn{
+  margin:0 0 12px;padding:10px 12px;border:1px solid var(--madder);border-left-width:4px;border-radius:4px;
+  font-size:13px;line-height:1.5;color:var(--madder);max-width:78ch;
+}
 .log__empty{font-size:13px;color:var(--ink-3);padding:14px 0}
 
 .shot{flex:none;width:132px;background:var(--paper);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
-.shot[data-defect="1"]{border-color:var(--madder-soft)}
+.shot[data-verdict="defect"]{border-color:var(--madder-soft)}
 .shot img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#100F0B}
 .shot__meta{padding:7px 8px}
 .shot__class{font-size:12px;font-weight:600;line-height:1.2}
-.shot[data-defect="1"] .shot__class{color:var(--madder)}
-.shot[data-defect="0"] .shot__class{color:var(--indigo)}
+.shot[data-verdict="defect"] .shot__class{color:var(--madder)}
+.shot[data-verdict="pass"] .shot__class{color:var(--indigo)}
+.shot[data-verdict="uncertain"] .shot__class{color:var(--brass)}
 .shot__sub{font-family:var(--mono);font-size:9px;color:var(--ink-3);margin-top:3px;display:block}
+.shot__cloud{display:block;margin-top:4px;font-size:11px;font-weight:600;line-height:1.3;color:var(--madder)}
+.shot__cloud[hidden]{display:none}
 
 /* --- Quality floor ------------------------------------------------ */
 :where(button,select,input,a):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
@@ -309,4 +432,9 @@ kbd{
   .viewport{aspect-ratio:3/4;max-height:64vh}
   .switches{margin-left:0}
   .spec{order:3;width:100%}
+}
+@media (max-width:560px){
+  .signal{flex-wrap:wrap;gap:12px}
+  .signal__text{flex-basis:calc(100% - 38px)}
+  .signal__clear{flex:1;justify-content:center}
 }

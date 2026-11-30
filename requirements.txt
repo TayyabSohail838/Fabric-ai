@@ -1,6 +1,6 @@
 torch>=2.2
 torchvision>=0.17
-pillow>=10
+pillow>=13.0.0   # older versions have known image-decoding security holes
 numpy>=1.24
 fastapi>=0.110
 uvicorn>=0.27
