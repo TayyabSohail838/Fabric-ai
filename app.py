@@ -388,7 +388,30 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--https", action="store_true", help="serve over HTTPS with a self-signed cert")
     ap.add_argument("--no-open", action="store_true", help="don't open a browser")
+    ap.add_argument(
+        "--mill-setup",
+        action="store_true",
+        help="print the observed mill inspection setup and pilot capture checklist, then exit",
+    )
     args = ap.parse_args()
+
+    if args.mill_setup:
+        print(
+            "\nMill inspection setup (site photos, 4 Dec 2026)\n"
+            "  Observed: wide fabric moves over a lit, angled inspection frame.\n"
+            "  Operators watch the cloth beside the frame and use nearby controls.\n"
+            "  Frame 7 has guide bars and a control strip near the viewing area.\n\n"
+            "Pilot camera checklist\n"
+            "  - Cover the usable cloth width without blocking the operator's view.\n"
+            "  - Keep frame controls and the fabric path accessible.\n"
+            "  - Test lighting, shadows, folds, edges, and guide bars on site.\n"
+            "  - Pilot target: inspect at >50 m/min with full-width coverage.\n"
+            "  - Measure actual line speed and roll position for each defect.\n"
+            "  - Collect verified clean and defective camera frames at the actual station.\n\n"
+            "These site photos document layout; they do not validate defect detection.\n"
+            "Reference: output/pdf/fabriq-ai-corporate-pilot-requirements.html (page 2).\n"
+        )
+        return
 
     import uvicorn
 
@@ -402,6 +425,7 @@ def main() -> None:
     shown = "localhost" if args.host in ("127.0.0.1", "0.0.0.0") else args.host
     url = f"{scheme}://{shown}:{args.port}/"
     print(f"\n  Fabric inspection  ->  {url}")
+    print("  Mill setup brief    ->  python app.py --mill-setup")
     if args.host == "0.0.0.0":
         print(f"  On this network    ->  {scheme}://{lan_ip()}:{args.port}/")
         if not args.https:

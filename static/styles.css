@@ -168,6 +168,19 @@ kbd{
 .tile[data-hit="1"]{border-color:rgba(250,248,243,.7)}
 .tile span:not(:empty){opacity:1}
 
+/* Defect boxes (YOLO), over the aperture and on capture cards */
+.boxes,.shot__boxes{position:absolute;inset:0;pointer-events:none}
+.box{position:absolute;border:2px solid var(--madder-soft);box-shadow:0 0 0 1px rgba(16,15,11,.55)}
+.box span{
+  position:absolute;left:-2px;bottom:100%;white-space:nowrap;
+  font-family:var(--mono);font-size:10px;line-height:1.4;color:var(--paper);
+  background:var(--madder);padding:1px 5px;
+}
+.box span[data-inside]{bottom:auto;top:0}
+.box span[data-right]{left:auto;right:-2px}
+.box--experimental{border-color:var(--indigo)}
+.box--experimental span{background:var(--indigo)}
+
 /* --- Controls ---------------------------------------------------- */
 .controls{
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -275,6 +288,12 @@ kbd{
 .bar[data-clean="0"] .bar__fill{background:var(--madder-soft)}
 .bar[data-lead="1"] .bar__name{font-weight:700}
 .bar:not([data-lead="1"]) .bar__fill{opacity:.42}
+.bar--unscored-start{border-top:1px solid var(--rule);margin-top:4px;padding-top:12px}
+.bar--unscored-start::before{content:"Experimental model";grid-column:1/-1;display:block;margin-bottom:8px;color:var(--ink-2);font:600 11px/1.3 monospace;letter-spacing:.12em;text-transform:uppercase}
+.bar--unscored .bar__name,.bar--unscored .bar__val{color:var(--ink-2)}
+.bar--unscored .bar__track{opacity:.55}
+.bar--unscored .bar__fill{width:0}
+.panel__note{margin:12px 0 0;color:var(--ink-2);font-size:12px;line-height:1.45}
 
 .tally{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px;margin:0}
 .tally div{display:flex;flex-direction:column;gap:2px}
@@ -410,9 +429,11 @@ body[data-alarm]::after{
 }
 .log__empty{font-size:13px;color:var(--ink-3);padding:14px 0}
 
-.shot{flex:none;width:132px;background:var(--paper);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.shot{position:relative;flex:none;width:132px;background:var(--paper);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
 .shot[data-verdict="defect"]{border-color:var(--madder-soft)}
 .shot img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#100F0B}
+.shot__boxes{inset:0 0 auto 0;aspect-ratio:1;overflow:hidden}
+.shot__boxes .box{box-shadow:none}
 .shot__meta{padding:7px 8px}
 .shot__class{font-size:12px;font-weight:600;line-height:1.2}
 .shot[data-verdict="defect"] .shot__class{color:var(--madder)}

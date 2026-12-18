@@ -1,0 +1,872 @@
+{
+  "scope": "exploratory real textile proxy; target mill greige performance unmeasured",
+  "groups": {
+    "clean_afid_real_proxy": {
+      "true_class": "defect_free",
+      "total": 140,
+      "correct": 90,
+      "predictions": {
+        "broken_end": 33,
+        "reed_mark": 4,
+        "defect_free": 90,
+        "double_weft": 6,
+        "weft_bar": 6,
+        "thin_place": 1
+      },
+      "mistakes": [
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0001_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.913
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0002_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.6312
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0003_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.9893
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0004_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.9177
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0005_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.843
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0006_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.509
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0007_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.4569
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0008_000_05.png",
+          "predicted": "reed_mark",
+          "confidence": 0.5006
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0009_000_05.png",
+          "predicted": "reed_mark",
+          "confidence": 0.5327
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0010_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.7254
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0011_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.9491
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0012_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.6928
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0013_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.9462
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0014_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.5783
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0015_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.8503
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0016_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.541
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0017_000_05.png",
+          "predicted": "reed_mark",
+          "confidence": 0.5969
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0018_000_05.png",
+          "predicted": "reed_mark",
+          "confidence": 0.6437
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0019_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.852
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0020_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.6496
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0006_000_02.png",
+          "predicted": "double_weft",
+          "confidence": 0.4965
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0007_000_02.png",
+          "predicted": "double_weft",
+          "confidence": 0.3783
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0019_000_02.png",
+          "predicted": "double_weft",
+          "confidence": 0.6689
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0020_000_02.png",
+          "predicted": "double_weft",
+          "confidence": 0.551
+        },
+        {
+          "file": "data\\afid_clean\\2311694-1930c7u_0006_000_03.png",
+          "predicted": "weft_bar",
+          "confidence": 0.314
+        },
+        {
+          "file": "data\\afid_clean\\2311694-1930c7u_0007_000_03.png",
+          "predicted": "weft_bar",
+          "confidence": 0.4597
+        },
+        {
+          "file": "data\\afid_clean\\2311694-1930c7u_0017_000_03.png",
+          "predicted": "weft_bar",
+          "confidence": 0.3941
+        },
+        {
+          "file": "data\\afid_clean\\2311694-1930c7u_0020_000_03.png",
+          "predicted": "weft_bar",
+          "confidence": 0.4554
+        },
+        {
+          "file": "data\\afid_clean\\2311694-2040n7u_0004_000_00.png",
+          "predicted": "weft_bar",
+          "confidence": 0.6234
+        },
+        {
+          "file": "data\\afid_clean\\2311694-2040n7u_0008_000_00.png",
+          "predicted": "weft_bar",
+          "confidence": 0.3725
+        },
+        {
+          "file": "data\\afid_clean\\2311694-2040n7u_0017_000_00.png",
+          "predicted": "thin_place",
+          "confidence": 0.4133
+        },
+        {
+          "file": "data\\afid_clean\\2311980-185026u_0007_000_06.png",
+          "predicted": "double_weft",
+          "confidence": 0.5693
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0001_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8413
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0003_000_01.png",
+          "predicted": "double_weft",
+          "confidence": 0.499
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0004_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.7598
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0005_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.6613
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0006_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9153
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0007_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.6632
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0008_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9665
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0009_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9535
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0010_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9409
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0011_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8236
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0012_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.6816
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0014_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9012
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0015_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8631
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0016_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9401
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0017_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8631
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0018_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.657
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0019_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.6579
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0020_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.4104
+        }
+      ]
+    },
+    "hole_seg_real_holdout": {
+      "true_class": "hole",
+      "total": 180,
+      "correct": 65,
+      "predictions": {
+        "hole": 65,
+        "thin_place": 2,
+        "neps": 113
+      },
+      "mistakes": [
+        {
+          "file": "data\\test\\hole\\seg_000290.jpg",
+          "predicted": "thin_place",
+          "confidence": 0.9957
+        },
+        {
+          "file": "data\\test\\hole\\seg_000651.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000652.jpg",
+          "predicted": "neps",
+          "confidence": 0.6348
+        },
+        {
+          "file": "data\\test\\hole\\seg_000654.jpg",
+          "predicted": "neps",
+          "confidence": 0.999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000658.jpg",
+          "predicted": "neps",
+          "confidence": 0.8532
+        },
+        {
+          "file": "data\\test\\hole\\seg_000659.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000661.jpg",
+          "predicted": "neps",
+          "confidence": 0.7615
+        },
+        {
+          "file": "data\\test\\hole\\seg_000662.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000663.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000665.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000666.jpg",
+          "predicted": "neps",
+          "confidence": 0.8584
+        },
+        {
+          "file": "data\\test\\hole\\seg_000667.jpg",
+          "predicted": "neps",
+          "confidence": 0.9998
+        },
+        {
+          "file": "data\\test\\hole\\seg_000668.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000669.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000670.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000671.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000672.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000673.jpg",
+          "predicted": "neps",
+          "confidence": 0.9973
+        },
+        {
+          "file": "data\\test\\hole\\seg_000675.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000676.jpg",
+          "predicted": "neps",
+          "confidence": 0.9978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000677.jpg",
+          "predicted": "neps",
+          "confidence": 0.7103
+        },
+        {
+          "file": "data\\test\\hole\\seg_000678.jpg",
+          "predicted": "neps",
+          "confidence": 0.9977
+        },
+        {
+          "file": "data\\test\\hole\\seg_000683.jpg",
+          "predicted": "neps",
+          "confidence": 0.9843
+        },
+        {
+          "file": "data\\test\\hole\\seg_000684.jpg",
+          "predicted": "neps",
+          "confidence": 0.8814
+        },
+        {
+          "file": "data\\test\\hole\\seg_000688.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000689.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000690.jpg",
+          "predicted": "neps",
+          "confidence": 0.9996
+        },
+        {
+          "file": "data\\test\\hole\\seg_000691.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000692.jpg",
+          "predicted": "neps",
+          "confidence": 0.9719
+        },
+        {
+          "file": "data\\test\\hole\\seg_000693.jpg",
+          "predicted": "neps",
+          "confidence": 0.6524
+        },
+        {
+          "file": "data\\test\\hole\\seg_000695.jpg",
+          "predicted": "neps",
+          "confidence": 0.9991
+        },
+        {
+          "file": "data\\test\\hole\\seg_000697.jpg",
+          "predicted": "neps",
+          "confidence": 0.9988
+        },
+        {
+          "file": "data\\test\\hole\\seg_000698.jpg",
+          "predicted": "neps",
+          "confidence": 0.9367
+        },
+        {
+          "file": "data\\test\\hole\\seg_000699.jpg",
+          "predicted": "neps",
+          "confidence": 0.9301
+        },
+        {
+          "file": "data\\test\\hole\\seg_000700.jpg",
+          "predicted": "neps",
+          "confidence": 0.978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000701.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000702.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000704.jpg",
+          "predicted": "neps",
+          "confidence": 0.993
+        },
+        {
+          "file": "data\\test\\hole\\seg_000705.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000706.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000708.jpg",
+          "predicted": "neps",
+          "confidence": 0.9902
+        },
+        {
+          "file": "data\\test\\hole\\seg_000709.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000712.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000714.jpg",
+          "predicted": "neps",
+          "confidence": 0.9839
+        },
+        {
+          "file": "data\\test\\hole\\seg_000716.jpg",
+          "predicted": "neps",
+          "confidence": 0.9986
+        },
+        {
+          "file": "data\\test\\hole\\seg_000718.jpg",
+          "predicted": "neps",
+          "confidence": 0.8896
+        },
+        {
+          "file": "data\\test\\hole\\seg_000720.jpg",
+          "predicted": "neps",
+          "confidence": 0.9359
+        },
+        {
+          "file": "data\\test\\hole\\seg_000721.jpg",
+          "predicted": "neps",
+          "confidence": 0.9991
+        },
+        {
+          "file": "data\\test\\hole\\seg_000725.jpg",
+          "predicted": "neps",
+          "confidence": 0.9985
+        },
+        {
+          "file": "data\\test\\hole\\seg_000727.jpg",
+          "predicted": "neps",
+          "confidence": 0.9302
+        },
+        {
+          "file": "data\\test\\hole\\seg_000728.jpg",
+          "predicted": "neps",
+          "confidence": 0.9978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000729.jpg",
+          "predicted": "neps",
+          "confidence": 0.9994
+        },
+        {
+          "file": "data\\test\\hole\\seg_000730.jpg",
+          "predicted": "neps",
+          "confidence": 0.9938
+        },
+        {
+          "file": "data\\test\\hole\\seg_000731.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000732.jpg",
+          "predicted": "neps",
+          "confidence": 0.9981
+        },
+        {
+          "file": "data\\test\\hole\\seg_000733.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000734.jpg",
+          "predicted": "neps",
+          "confidence": 0.9762
+        },
+        {
+          "file": "data\\test\\hole\\seg_000735.jpg",
+          "predicted": "neps",
+          "confidence": 0.9145
+        },
+        {
+          "file": "data\\test\\hole\\seg_000736.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000737.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000738.jpg",
+          "predicted": "neps",
+          "confidence": 0.999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000739.jpg",
+          "predicted": "neps",
+          "confidence": 0.9581
+        },
+        {
+          "file": "data\\test\\hole\\seg_000741.jpg",
+          "predicted": "neps",
+          "confidence": 0.9993
+        },
+        {
+          "file": "data\\test\\hole\\seg_000742.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000743.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000744.jpg",
+          "predicted": "neps",
+          "confidence": 0.9839
+        },
+        {
+          "file": "data\\test\\hole\\seg_000748.jpg",
+          "predicted": "neps",
+          "confidence": 0.9992
+        },
+        {
+          "file": "data\\test\\hole\\seg_000749.jpg",
+          "predicted": "neps",
+          "confidence": 0.9359
+        },
+        {
+          "file": "data\\test\\hole\\seg_000750.jpg",
+          "predicted": "neps",
+          "confidence": 0.9991
+        },
+        {
+          "file": "data\\test\\hole\\seg_000751.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000752.jpg",
+          "predicted": "neps",
+          "confidence": 0.5993
+        },
+        {
+          "file": "data\\test\\hole\\seg_000753.jpg",
+          "predicted": "neps",
+          "confidence": 0.9034
+        },
+        {
+          "file": "data\\test\\hole\\seg_000754.jpg",
+          "predicted": "neps",
+          "confidence": 0.9997
+        },
+        {
+          "file": "data\\test\\hole\\seg_000755.jpg",
+          "predicted": "neps",
+          "confidence": 0.9472
+        },
+        {
+          "file": "data\\test\\hole\\seg_000756.jpg",
+          "predicted": "neps",
+          "confidence": 0.9621
+        },
+        {
+          "file": "data\\test\\hole\\seg_000757.jpg",
+          "predicted": "neps",
+          "confidence": 0.9958
+        },
+        {
+          "file": "data\\test\\hole\\seg_000758.jpg",
+          "predicted": "neps",
+          "confidence": 0.9987
+        },
+        {
+          "file": "data\\test\\hole\\seg_000759.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000760.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000761.jpg",
+          "predicted": "neps",
+          "confidence": 0.9997
+        },
+        {
+          "file": "data\\test\\hole\\seg_000763.jpg",
+          "predicted": "neps",
+          "confidence": 0.9998
+        },
+        {
+          "file": "data\\test\\hole\\seg_000766.jpg",
+          "predicted": "neps",
+          "confidence": 0.9978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000767.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000768.jpg",
+          "predicted": "neps",
+          "confidence": 0.7611
+        },
+        {
+          "file": "data\\test\\hole\\seg_000770.jpg",
+          "predicted": "neps",
+          "confidence": 0.9996
+        },
+        {
+          "file": "data\\test\\hole\\seg_000772.jpg",
+          "predicted": "neps",
+          "confidence": 0.9507
+        },
+        {
+          "file": "data\\test\\hole\\seg_000773.jpg",
+          "predicted": "neps",
+          "confidence": 0.9999
+        },
+        {
+          "file": "data\\test\\hole\\seg_000774.jpg",
+          "predicted": "neps",
+          "confidence": 0.6483
+        },
+        {
+          "file": "data\\test\\hole\\seg_000776.jpg",
+          "predicted": "neps",
+          "confidence": 0.9998
+        },
+        {
+          "file": "data\\test\\hole\\seg_000777.jpg",
+          "predicted": "neps",
+          "confidence": 0.9803
+        },
+        {
+          "file": "data\\test\\hole\\seg_000781.jpg",
+          "predicted": "neps",
+          "confidence": 0.954
+        },
+        {
+          "file": "data\\test\\hole\\seg_000783.jpg",
+          "predicted": "neps",
+          "confidence": 0.9794
+        },
+        {
+          "file": "data\\test\\hole\\seg_000785.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000786.jpg",
+          "predicted": "neps",
+          "confidence": 0.8383
+        },
+        {
+          "file": "data\\test\\hole\\seg_000787.jpg",
+          "predicted": "neps",
+          "confidence": 0.9998
+        },
+        {
+          "file": "data\\test\\hole\\seg_000788.jpg",
+          "predicted": "neps",
+          "confidence": 0.9221
+        },
+        {
+          "file": "data\\test\\hole\\seg_000791.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000792.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000793.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000794.jpg",
+          "predicted": "neps",
+          "confidence": 0.9839
+        },
+        {
+          "file": "data\\test\\hole\\seg_000796.jpg",
+          "predicted": "neps",
+          "confidence": 0.9386
+        },
+        {
+          "file": "data\\test\\hole\\seg_000800.jpg",
+          "predicted": "neps",
+          "confidence": 0.9359
+        },
+        {
+          "file": "data\\test\\hole\\seg_000801.jpg",
+          "predicted": "neps",
+          "confidence": 0.9991
+        },
+        {
+          "file": "data\\test\\hole\\seg_000802.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000803.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000804.jpg",
+          "predicted": "neps",
+          "confidence": 0.9454
+        },
+        {
+          "file": "data\\test\\hole\\seg_000806.jpg",
+          "predicted": "neps",
+          "confidence": 0.9998
+        },
+        {
+          "file": "data\\test\\hole\\seg_000807.jpg",
+          "predicted": "neps",
+          "confidence": 0.9669
+        },
+        {
+          "file": "data\\test\\hole\\seg_000808.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_000809.jpg",
+          "predicted": "neps",
+          "confidence": 0.9997
+        },
+        {
+          "file": "data\\test\\hole\\seg_000810.jpg",
+          "predicted": "neps",
+          "confidence": 0.9991
+        },
+        {
+          "file": "data\\test\\hole\\seg_000811.jpg",
+          "predicted": "neps",
+          "confidence": 0.9981
+        },
+        {
+          "file": "data\\test\\hole\\seg_001037.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        },
+        {
+          "file": "data\\test\\hole\\seg_001046.jpg",
+          "predicted": "thin_place",
+          "confidence": 0.8098
+        },
+        {
+          "file": "data\\test\\hole\\seg_001055.jpg",
+          "predicted": "neps",
+          "confidence": 1.0
+        }
+      ]
+    },
+    "broken_end_aitex_real_holdout": {
+      "true_class": "broken_end",
+      "total": 1,
+      "correct": 0,
+      "predictions": {
+        "float": 1
+      },
+      "mistakes": [
+        {
+          "file": "data\\test\\broken_end\\aitex_000002.jpg",
+          "predicted": "float",
+          "confidence": 0.6556
+        }
+      ]
+    }
+  }
+}

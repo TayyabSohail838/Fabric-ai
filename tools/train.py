@@ -70,6 +70,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--classes", nargs="+", required=True)
     ap.add_argument("--data", type=Path, default=ROOT / "data")
+    ap.add_argument("--extra-train", type=Path,
+                    help="additional training images in class-named folders; validation and test stay unchanged")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -97,6 +99,10 @@ def main() -> None:
     eval_tf = T.Compose([T.Resize((224, 224)), T.ToTensor(), norm])
 
     train = Folder(args.data / "train", args.classes, train_tf)
+    if args.extra_train:
+        extra = Folder(args.extra_train, args.classes, train_tf)
+        train.items.extend(extra.items)
+        print(f"added {len(extra)} extra training images from {args.extra_train}", flush=True)
     val = Folder(args.data / "val", args.classes, eval_tf)
     test = Folder(args.data / "test", args.classes, eval_tf)
     counts = np.bincount([y for _, y in train.items], minlength=n)

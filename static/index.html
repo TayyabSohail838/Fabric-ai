@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
      together (here and for app.js) if a browser ever mixes old and new files. -->
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=6">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -70,6 +70,8 @@
         <div class="aperture__window">
           <div class="aperture__sweep" aria-hidden="true"></div>
           <div class="aperture__grid" id="tile-grid" hidden></div>
+          <div class="boxes" id="box-layer" aria-hidden="true"></div>
+          <div class="boxes" id="greige-box-layer" aria-hidden="true"></div>
           <span class="aperture__corner tl" aria-hidden="true"></span>
           <span class="aperture__corner tr" aria-hidden="true"></span>
           <span class="aperture__corner bl" aria-hidden="true"></span>
@@ -95,6 +97,7 @@
         <label class="switch"><input type="checkbox" id="opt-grid"><span>Locate&nbsp;3&times;3</span></label>
         <label class="switch"><input type="checkbox" id="opt-tta" checked><span>Flip&nbsp;average</span></label>
         <label class="switch"><input type="checkbox" id="opt-full"><span>Full&nbsp;frame</span></label>
+        <label class="switch" title="Runs the original YOLO detector and a separate experimental detector for 13 added defects. Boxes can miss defects and do not change the verdict or Auto-stop."><input type="checkbox" id="opt-boxes"><span>Defect&nbsp;boxes</span></label>
       </div>
 
       <label class="dial">
@@ -110,7 +113,7 @@
     <div class="verdict" id="verdict" data-state="idle">
       <p class="verdict__eyebrow" id="verdict-eyebrow">Standing by</p>
       <p class="verdict__label" id="verdict-label">&mdash;</p>
-      <p class="verdict__hint" id="verdict-hint">Press <kbd>L</kbd> to scan live, or capture a single frame.</p>
+      <p class="verdict__hint" id="verdict-hint">The camera starts scanning automatically. Press <kbd>L</kbd> to pause, or capture a frame.</p>
       <div class="verdict__meter">
         <div class="verdict__fill" id="verdict-fill"></div>
       </div>
@@ -123,6 +126,8 @@
     <div class="panel">
       <h2 class="panel__title">All classes</h2>
       <ul class="bars" id="bars"></ul>
+      <p id="greige-status" class="panel__note">Additional classes use an experimental model. Their scores do not control the verdict or auto-stop.</p>
+      <p id="greige-boxes-status" class="panel__note">Blue boxes for extra defects are experimental.</p>
     </div>
 
     <div class="panel">
@@ -196,6 +201,6 @@
   </ol>
 </section>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

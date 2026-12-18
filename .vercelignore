@@ -4,6 +4,7 @@
 app.py
 export_onnx.py
 webcam_demo.py
+yolo/
 requirements.txt
 fabric_model.pt
 .venv/

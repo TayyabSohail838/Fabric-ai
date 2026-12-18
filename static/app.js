@@ -1,6 +1,6 @@
 /* Fabric inspection - camera capture, live scanning, readout.
-   The model runs on this device via onnxruntime-web. Live frames never leave the
-   browser; captures are also sent to Supabase when supabase-config.js is set up. */
+   The six-class model decides the verdict; a separate greige model scores
+   experimental rows, and YOLO draws boxes. Live frames stay on this device. */
 (() => {
   "use strict";
 
@@ -23,6 +23,9 @@
   const optGrid = $("opt-grid");
   const optTta = $("opt-tta");
   const optFull = $("opt-full");
+  const optBoxes = $("opt-boxes");
+  const boxLayer = $("box-layer");
+  const extraBoxLayer = $("greige-box-layer");
   const optThreshold = $("opt-threshold");
   const optTruth = $("opt-truth");
   const thresholdOut = $("threshold-out");
@@ -57,6 +60,17 @@
     { name: "lines", label: "Streaks", hint: "Irregular streaking over the surface." },
     { name: "stain", label: "Stain", hint: "Discolouration or soil on the face." },
     { name: "verticle", label: "Warp line", hint: "A line running along the warp." },
+  ];
+  const ADDITIONAL_CLASSES = [
+    "broken_end", "broken_pick", "slub", "knot", "oil_stain",
+    "double_weft", "foreign_fibre", "reed_mark", "snag", "neps",
+    "float", "thin_place", "crease_mark",
+  ];
+  // Exact output order from the separate experimental checkpoint.
+  const GREIGE_CLASSES = [
+    "defect_free", "hole", "broken_end", "broken_pick", "slub", "knot",
+    "oil_stain", "double_weft", "foreign_fibre", "weft_bar", "reed_mark",
+    "snag", "neps", "float", "thin_place", "crease_mark",
   ];
   const CLEAN = 0;
   CLASSES.forEach((c) => optTruth.add(new Option(c.label, c.name)));
@@ -192,6 +206,16 @@
       li.id = "bar-" + i;
       barsEl.appendChild(li);
     });
+    ADDITIONAL_CLASSES.forEach((name, index) => {
+      const li = document.createElement("li");
+      li.className = "bar bar--unscored" + (index === 0 ? " bar--unscored-start" : "");
+      li.innerHTML = '<span class="bar__name"></span><span class="bar__val">Loading</span>' +
+        '<span class="bar__track"><span class="bar__fill"></span></span>';
+      li.querySelector(".bar__name").textContent = name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+      li.title = "Experimental greige score; does not affect the main verdict or auto-stop";
+      li.id = "greige-" + name;
+      barsEl.appendChild(li);
+    });
   }
 
   function paintBars(probs, leadIndex) {
@@ -203,6 +227,67 @@
       li.querySelector(".bar__fill").style.width = (p * 100).toFixed(1) + "%";
     });
   }
+
+  // A separate worker keeps the experimental classifier off the verdict path.
+  const greige = (() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIDE;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let worker = null, ready = false, busy = false, id = 0;
+
+    function status(value) {
+      ADDITIONAL_CLASSES.forEach(name => {
+        const row = $("greige-" + name);
+        row.querySelector(".bar__val").textContent = value;
+        row.querySelector(".bar__fill").style.width = "0%";
+      });
+    }
+    function fail(error) {
+      console.warn("[greige] Experimental model unavailable:", error);
+      if (worker) worker.terminate();
+      worker = null; ready = false; busy = false;
+      status("Unavailable");
+      $("greige-status").textContent = "Experimental scores unavailable. Main inspection still works.";
+    }
+    function start() {
+      try {
+        worker = new Worker("greige-worker.js?v=1");
+        worker.onerror = event => fail(event.message || "worker error");
+        worker.onmessage = ({ data }) => {
+          if (data.failed || data.error) return fail(data.failed || data.error);
+          if (data.ready) {
+            ready = true;
+            status("Waiting");
+            $("greige-status").textContent = "Experimental model ready; scores update during live scanning or capture.";
+            return;
+          }
+          if (data.id !== id) { busy = false; return; }
+          busy = false;
+          ADDITIONAL_CLASSES.forEach(name => {
+            const row = $("greige-" + name);
+            const p = data.probs[GREIGE_CLASSES.indexOf(name)];
+            row.querySelector(".bar__val").textContent = (p * 100).toFixed(1) + "%";
+            row.querySelector(".bar__fill").style.width = (p * 100).toFixed(1) + "%";
+          });
+        };
+      } catch (error) { fail(error); }
+    }
+    function watch() {
+      if (!ready || busy || !cameraLive()) return;
+      const { src } = geometry();
+      if (!src) return;
+      ctx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
+      const pixels = ctx.getImageData(0, 0, SIDE, SIDE).data;
+      busy = true;
+      try { worker.postMessage({ id: ++id, pixels }, [pixels.buffer]); }
+      catch (error) { fail(error); }
+    }
+    function reset() {
+      id++;
+      status(!worker ? "Unavailable" : ready ? "Waiting" : "Loading");
+    }
+    return { start, watch, reset };
+  })();
 
   /* ── Verdict ────────────────────────────────────────────────── */
 
@@ -406,6 +491,129 @@
     return { probs, tiles, ms: performance.now() - started };
   }
 
+  // Both YOLO detectors draw boxes independently of the verdict and class scores.
+  function createBoxDetector(targetLayer, workerUrl, names, experimental = false) {
+    const SIZE = 416;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let worker = null, ready = false, busy = false, id = 0, view = 0, lastRun = 0;
+    let staleTimer = null;
+    const waiting = new Map();
+    function clear() {
+      view++;
+      clearTimeout(staleTimer);
+      targetLayer.replaceChildren();
+    }
+    function fail(error) {
+      console.warn(experimental ? "[greige boxes] Off:" : "[boxes] Off:", error);
+      if (worker) worker.terminate();
+      worker = null; ready = false; busy = false;
+      waiting.forEach(resolve => resolve(null));
+      waiting.clear();
+      clear();
+      if (experimental) $("greige-boxes-status").textContent = "Extra defect boxes unavailable.";
+    }
+    function paint(layer, found, named) {
+      layer.replaceChildren(...found.map(({ cls, conf, box: [x0, y0, x1, y1] }) => {
+        const el = document.createElement("div");
+        el.className = experimental ? "box box--experimental" : "box";
+        el.style.left = x0 * 100 + "%";
+        el.style.top = y0 * 100 + "%";
+        el.style.width = (x1 - x0) * 100 + "%";
+        el.style.height = (y1 - y0) * 100 + "%";
+        if (named) {
+          const tag = document.createElement("span");
+          tag.textContent = `${names[cls]} ${Math.round(conf * 100)}%`;
+          if (y0 < 0.06) tag.dataset.inside = "1";
+          if (x0 > 0.7) tag.dataset.right = "1";
+          el.appendChild(tag);
+        }
+        return el;
+      }));
+    }
+    function start() {
+      if (worker) return;
+      try {
+        worker = new Worker(workerUrl);
+        worker.onerror = event => fail(event.message || "worker error");
+        worker.onmessage = ({ data }) => {
+          if (data.failed || data.error) return fail(data.failed || data.error);
+          if (data.ready) {
+            ready = true;
+            if (experimental) $("greige-boxes-status").textContent = "Blue boxes show extra defects (experimental).";
+            hold();
+            return;
+          }
+          if (waiting.has(data.id)) {
+            waiting.get(data.id)(data.boxes);
+            waiting.delete(data.id);
+          }
+        };
+      } catch (error) { fail(error); }
+    }
+    function detect(image, src) {
+      if (!optBoxes.checked || !ready || !src) return Promise.resolve(null);
+      const scale = Math.min(SIZE / src.sw, SIZE / src.sh);
+      const w = Math.max(1, Math.round(src.sw * scale));
+      const h = Math.max(1, Math.round(src.sh * scale));
+      const x = Math.floor((SIZE - w) / 2), y = Math.floor((SIZE - h) / 2);
+      ctx.fillStyle = "rgb(114,114,114)";
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, x, y, w, h);
+      const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data;
+      const mine = ++id;
+      return new Promise(resolve => {
+        waiting.set(mine, resolve);
+        try { worker.postMessage({ id: mine, pixels, pad: { x, y, w, h } }, [pixels.buffer]); }
+        catch (error) { waiting.delete(mine); resolve(null); fail(error); }
+      });
+    }
+    async function watch() {
+      if (busy || (experimental && performance.now() - lastRun < 800)) return;
+      lastRun = performance.now();
+      const mine = view, started = performance.now();
+      busy = true;
+      try {
+        const found = await detect(feed, geometry().src);
+        if (!found || mine !== view || !live) return;
+        clearTimeout(staleTimer);
+        const left = 2500 - (performance.now() - started);
+        paint(targetLayer, left > 0 ? found : [], true);
+        if (left > 0) staleTimer = setTimeout(() => targetLayer.replaceChildren(), left);
+      } finally { busy = false; }
+    }
+    async function hold() {
+      if (!showingHeld()) return;
+      clear();
+      const mine = view;
+      const found = await detect(held, geometry().src);
+      if (found && mine === view && showingHeld()) paint(targetLayer, found, true);
+    }
+    function refresh() { clear(); hold(); }
+    function change() {
+      if (!experimental) {
+        try { localStorage.setItem("fabric.boxes", optBoxes.checked ? "on" : "off"); } catch {}
+      }
+      if (experimental && !optBoxes.checked) $("greige-boxes-status").textContent = "Extra defect boxes paused.";
+      if (optBoxes.checked) start();
+      if (experimental && optBoxes.checked && ready) $("greige-boxes-status").textContent = "Blue boxes show extra defects (experimental).";
+      refresh();
+    }
+    function boot() {
+      if (!experimental) {
+        try { optBoxes.checked = localStorage.getItem("fabric.boxes") !== "off"; } catch {}
+      }
+      if (optBoxes.checked) start();
+    }
+    return { boot, change, clear, detect, hold, paint, refresh, watch };
+  }
+  const boxes = createBoxDetector(boxLayer, "yolo-worker.js?v=1", CLASSES.slice(1).map(c => c.label));
+  const extraBoxes = createBoxDetector(
+    extraBoxLayer, "greige-yolo-worker.js?v=1",
+    ADDITIONAL_CLASSES.map(name => name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase())), true
+  );
+
   function trackRate(ms) {
     roundTrips.push(ms);
     if (roundTrips.length > 12) roundTrips.shift();
@@ -421,6 +629,9 @@
     const started = performance.now();
     try {
       if (stopOn.checked) keepFrame(); // the same frame scan() is about to read
+      boxes.watch().catch(error => console.warn("[boxes]", error));
+      extraBoxes.watch().catch(error => console.warn("[greige boxes]", error));
+      greige.watch();
       const out = await scan({ tta: optTta.checked, grid: optGrid.checked });
       if (!out) { resetWatch(); return schedule(200); }
       if (!live) return; // stopped meanwhile: this result is out of date
@@ -469,6 +680,8 @@
     btnLiveText.textContent = "Scan live";
     if (aperture.dataset.state === "live") aperture.dataset.state = "idle";
     $("tally-fps").textContent = "—";
+    boxes.clear();
+    extraBoxes.clear();
     resetWatch();
     showStop();
   }
@@ -615,7 +828,7 @@
 
     if (showingHeld()) return; // the alarm's own reading stays up
     let state = "idle";
-    let text = "Ready. Start Scan live to begin watching.";
+    let text = "Paused. Press Scan live to resume watching.";
     if (!stopOn.checked) {
       state = "off";
       text = "Off. Scanning won't stop by itself, and the alarm won't sound.";
@@ -659,6 +872,8 @@
       stopPanel.dataset.state = "alarm";
       $("stop-status").textContent = `Stopped at ${pct}. Closest match: ${label}.`;
       $("stop-fill").style.width = pct;
+      boxes.hold();
+      extraBoxes.hold();
     }
     showStop();
     // Give the browser a moment to allow the sound before saying it's blocked.
@@ -675,6 +890,8 @@
     signal.hidden = true;
     delete document.body.dataset.alarm;
     if (wasHeld) {
+      boxes.clear();
+      extraBoxes.clear();
       held.hidden = true;
       smoothed = null;
       btnLive.disabled = !cameraLive();
@@ -950,6 +1167,9 @@
     thumbCtx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, 256, 256);
     const thumb = thumbCanvas.toDataURL("image/jpeg", 0.72);
     const blobPromise = new Promise((resolve) => thumbCanvas.toBlob(resolve, "image/jpeg", 0.85));
+    greige.watch();
+    const boxPromise = boxes.detect(picture(), src);
+    const extraBoxPromise = extraBoxes.detect(picture(), src);
     freeze.src = thumb;
     freeze.hidden = false;
     setTimeout(() => { if (live) freeze.hidden = true; }, 260);
@@ -963,7 +1183,7 @@
         render(out.probs);
         paintTiles(out.tiles);
         $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
-        addShot(thumb, out.probs, blobPromise, truth);
+        addShot(thumb, out.probs, blobPromise, truth, boxPromise, extraBoxPromise);
       }
     } catch (err) {
       showNote("Capture failed: " + err.message, true);
@@ -973,7 +1193,7 @@
     }
   }
 
-  function addShot(thumb, probs, blobPromise, truth) {
+  function addShot(thumb, probs, blobPromise, truth, boxPromise, extraBoxPromise) {
     const t = threshold();
     const result = judge(probs, t);
     // As on screen: anything short of a pass names its closest defect.
@@ -996,6 +1216,20 @@
       `<img alt="Capture at ${at.toLocaleTimeString()}">` +
       `<div class="shot__meta"><div class="shot__class"></div><span class="shot__sub"></span><span class="shot__cloud" hidden></span></div>`;
     li.querySelector("img").src = thumb;
+    boxPromise.then(found => {
+      if (!found || !found.length) return;
+      const layer = document.createElement("div");
+      layer.className = "shot__boxes";
+      li.appendChild(layer);
+      boxes.paint(layer, found, false);
+    });
+    extraBoxPromise.then(found => {
+      if (!found || !found.length) return;
+      const layer = document.createElement("div");
+      layer.className = "shot__boxes";
+      li.appendChild(layer);
+      extraBoxes.paint(layer, found, false);
+    });
     li.querySelector(".shot__class").textContent = label;
     const marked = truth && (result === "uncertain" || truth !== shown.name)
       ? ` · marked ${CLASSES.find((c) => c.name === truth).label}` : "";
@@ -1104,6 +1338,9 @@
 
   // Clear the readout. The last verdict is about cloth that's no longer in view.
   function resetReadout(eyebrow) {
+    boxes.clear();
+    extraBoxes.clear();
+    greige.reset();
     verdict.dataset.state = "idle";
     aperture.dataset.state = "idle";
     vEyebrow.textContent = eyebrow;
@@ -1167,7 +1404,11 @@
   }
 
   async function openCamera(deviceId) {
+    const resumeScan = live || currentDeviceId === null;
     stopLive();
+    boxes.refresh();
+    extraBoxes.refresh();
+    greige.reset();
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
     const video = deviceId
@@ -1202,9 +1443,12 @@
     btnCapture.disabled = false;
 
     const size = s.width && s.height ? `${s.width}×${s.height}. ` : "";
-    showNote(`Point the aperture at the cloth. ${size}Space captures, L scans live.`);
+    showNote(`Point the aperture at the cloth. ${size}Scanning starts automatically; Space captures, L pauses.`);
     noteTimer = setTimeout(hideNote, 4200);
     placeAperture();
+    boxes.refresh();
+    extraBoxes.refresh();
+    if (resumeScan) startLive();
     await listCameras();
   }
 
@@ -1229,6 +1473,8 @@
     }
   });
   optFull.addEventListener("change", () => { placeAperture(); smoothed = null; resetWatch(); });
+  optBoxes.addEventListener("change", boxes.change);
+  optBoxes.addEventListener("change", extraBoxes.change);
 
   stopOn.addEventListener("change", changeStopSettings);
   stopLimit.addEventListener("input", changeStopSettings);
@@ -1340,6 +1586,9 @@
       showNote("This browser will not share a camera over an insecure connection. Open the app on localhost or over HTTPS.", true);
       return;
     }
+    boxes.boot();
+    extraBoxes.boot();
+    greige.start();
     navigator.mediaDevices.addEventListener("devicechange", () => {
       onDeviceChange().catch((err) => console.warn("[camera] Reconnect failed:", err));
     });

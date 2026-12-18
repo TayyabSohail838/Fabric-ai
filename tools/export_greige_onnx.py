@@ -1,0 +1,51 @@
+"""Export the experimental 16-class checkpoint without changing the live model.
+
+Run: .venv/Scripts/python.exe tools/export_greige_onnx.py
+"""
+
+from pathlib import Path
+import json
+
+import numpy as np
+import torch
+from torch import nn
+from torchvision.models import mobilenet_v3_small
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "experiments/greige_15_afid_continued"
+OUTPUT = ROOT / "static/greige_16.onnx"
+
+
+def main():
+    classes = json.loads((SOURCE / "classes.json").read_text(encoding="utf-8"))
+    if len(classes) != 16:
+        raise ValueError(f"Expected 16 classes, got {len(classes)}")
+    model = mobilenet_v3_small(weights=None)
+    model.classifier[3] = nn.Linear(model.classifier[3].in_features, len(classes))
+    model.load_state_dict(torch.load(SOURCE / "model.pt", map_location="cpu", weights_only=True))
+    model.eval()
+
+    sample = torch.randn(1, 3, 224, 224)
+    torch.onnx.export(
+        model, (sample,), str(OUTPUT), input_names=["input"], output_names=["logits"],
+        dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
+        opset_version=17, dynamo=False,
+    )
+
+    import onnxruntime as ort
+
+    probe = torch.randn(3, 3, 224, 224)
+    with torch.no_grad():
+        expected = model(probe).numpy()
+    got = ort.InferenceSession(str(OUTPUT), providers=["CPUExecutionProvider"]).run(
+        ["logits"], {"input": probe.numpy()}
+    )[0]
+    drift = float(np.max(np.abs(expected - got)))
+    if got.shape != (3, 16) or drift > 5e-5:
+        OUTPUT.unlink(missing_ok=True)
+        raise RuntimeError(f"ONNX parity failed: shape {got.shape}, drift {drift}")
+    print(f"Exported {OUTPUT} ({OUTPUT.stat().st_size / 1e6:.1f} MB); max drift {drift:.2e}")
+
+
+if __name__ == "__main__":
+    main()

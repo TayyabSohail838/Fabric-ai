@@ -1,0 +1,727 @@
+{
+  "scope": "exploratory real textile proxy; target mill greige performance unmeasured",
+  "groups": {
+    "clean_afid_real_proxy": {
+      "true_class": "defect_free",
+      "total": 140,
+      "correct": 79,
+      "predictions": {
+        "broken_end": 33,
+        "hole": 28,
+        "defect_free": 79
+      },
+      "mistakes": [
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0001_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.8455
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0002_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.8806
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0003_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.7324
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0004_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.9375
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0005_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.8337
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0006_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.5548
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0007_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.5173
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0008_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.5551
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0009_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.4098
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0010_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.4683
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0011_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.7861
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0012_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.731
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0013_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.7749
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0014_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.8775
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0015_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.8312
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0016_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.7936
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0017_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.5215
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0018_000_05.png",
+          "predicted": "broken_end",
+          "confidence": 0.6361
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0019_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.69
+        },
+        {
+          "file": "data\\afid_clean\\2306881-210020u_0020_000_05.png",
+          "predicted": "hole",
+          "confidence": 0.6839
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0001_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.888
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0002_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.848
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0003_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8935
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0004_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8485
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0005_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8117
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0006_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8632
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0007_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.6956
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0008_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9509
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0009_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8325
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0010_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8116
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0011_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8752
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0012_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.842
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0013_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9426
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0014_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9237
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0015_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9122
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0016_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9081
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0017_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8619
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0018_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9475
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0019_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.9451
+        },
+        {
+          "file": "data\\afid_clean\\2306894-210033u_0020_000_02.png",
+          "predicted": "hole",
+          "confidence": 0.8721
+        },
+        {
+          "file": "data\\afid_clean\\2311694-1930c7u_0015_000_03.png",
+          "predicted": "hole",
+          "confidence": 0.5029
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0001_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9708
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0002_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.5937
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0003_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.5722
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0004_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9482
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0005_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.608
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0006_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9258
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0007_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.97
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0008_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9833
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0009_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9252
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0010_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9256
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0011_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9645
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0012_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9311
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0013_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8324
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0014_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.953
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0015_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9475
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0016_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.95
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0017_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9608
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0018_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9627
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0019_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.8506
+        },
+        {
+          "file": "data\\afid_clean\\2608691-202020u_0020_000_01.png",
+          "predicted": "broken_end",
+          "confidence": 0.9529
+        }
+      ]
+    },
+    "hole_seg_real_holdout": {
+      "true_class": "hole",
+      "total": 180,
+      "correct": 103,
+      "predictions": {
+        "hole": 103,
+        "broken_end": 77
+      },
+      "mistakes": [
+        {
+          "file": "data\\test\\hole\\seg_000651.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8821
+        },
+        {
+          "file": "data\\test\\hole\\seg_000652.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.56
+        },
+        {
+          "file": "data\\test\\hole\\seg_000653.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6431
+        },
+        {
+          "file": "data\\test\\hole\\seg_000654.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8209
+        },
+        {
+          "file": "data\\test\\hole\\seg_000656.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5758
+        },
+        {
+          "file": "data\\test\\hole\\seg_000657.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8066
+        },
+        {
+          "file": "data\\test\\hole\\seg_000659.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9266
+        },
+        {
+          "file": "data\\test\\hole\\seg_000660.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6624
+        },
+        {
+          "file": "data\\test\\hole\\seg_000661.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6312
+        },
+        {
+          "file": "data\\test\\hole\\seg_000663.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7724
+        },
+        {
+          "file": "data\\test\\hole\\seg_000664.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7496
+        },
+        {
+          "file": "data\\test\\hole\\seg_000665.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9314
+        },
+        {
+          "file": "data\\test\\hole\\seg_000666.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7004
+        },
+        {
+          "file": "data\\test\\hole\\seg_000667.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.591
+        },
+        {
+          "file": "data\\test\\hole\\seg_000668.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7042
+        },
+        {
+          "file": "data\\test\\hole\\seg_000670.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6193
+        },
+        {
+          "file": "data\\test\\hole\\seg_000672.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6093
+        },
+        {
+          "file": "data\\test\\hole\\seg_000675.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9335
+        },
+        {
+          "file": "data\\test\\hole\\seg_000683.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8892
+        },
+        {
+          "file": "data\\test\\hole\\seg_000685.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5252
+        },
+        {
+          "file": "data\\test\\hole\\seg_000689.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8173
+        },
+        {
+          "file": "data\\test\\hole\\seg_000692.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000693.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5976
+        },
+        {
+          "file": "data\\test\\hole\\seg_000694.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5862
+        },
+        {
+          "file": "data\\test\\hole\\seg_000695.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6619
+        },
+        {
+          "file": "data\\test\\hole\\seg_000696.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5932
+        },
+        {
+          "file": "data\\test\\hole\\seg_000697.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6286
+        },
+        {
+          "file": "data\\test\\hole\\seg_000698.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6629
+        },
+        {
+          "file": "data\\test\\hole\\seg_000699.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.72
+        },
+        {
+          "file": "data\\test\\hole\\seg_000700.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7013
+        },
+        {
+          "file": "data\\test\\hole\\seg_000701.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9135
+        },
+        {
+          "file": "data\\test\\hole\\seg_000702.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6816
+        },
+        {
+          "file": "data\\test\\hole\\seg_000703.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6773
+        },
+        {
+          "file": "data\\test\\hole\\seg_000707.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6906
+        },
+        {
+          "file": "data\\test\\hole\\seg_000708.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7141
+        },
+        {
+          "file": "data\\test\\hole\\seg_000713.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8156
+        },
+        {
+          "file": "data\\test\\hole\\seg_000718.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8206
+        },
+        {
+          "file": "data\\test\\hole\\seg_000722.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6543
+        },
+        {
+          "file": "data\\test\\hole\\seg_000723.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5235
+        },
+        {
+          "file": "data\\test\\hole\\seg_000724.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6928
+        },
+        {
+          "file": "data\\test\\hole\\seg_000725.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8247
+        },
+        {
+          "file": "data\\test\\hole\\seg_000729.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8421
+        },
+        {
+          "file": "data\\test\\hole\\seg_000730.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7197
+        },
+        {
+          "file": "data\\test\\hole\\seg_000732.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9042
+        },
+        {
+          "file": "data\\test\\hole\\seg_000733.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.823
+        },
+        {
+          "file": "data\\test\\hole\\seg_000734.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9839
+        },
+        {
+          "file": "data\\test\\hole\\seg_000739.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5284
+        },
+        {
+          "file": "data\\test\\hole\\seg_000740.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.878
+        },
+        {
+          "file": "data\\test\\hole\\seg_000741.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9284
+        },
+        {
+          "file": "data\\test\\hole\\seg_000748.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8632
+        },
+        {
+          "file": "data\\test\\hole\\seg_000751.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6972
+        },
+        {
+          "file": "data\\test\\hole\\seg_000752.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.706
+        },
+        {
+          "file": "data\\test\\hole\\seg_000754.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.4996
+        },
+        {
+          "file": "data\\test\\hole\\seg_000755.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7085
+        },
+        {
+          "file": "data\\test\\hole\\seg_000756.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8172
+        },
+        {
+          "file": "data\\test\\hole\\seg_000759.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8163
+        },
+        {
+          "file": "data\\test\\hole\\seg_000761.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7046
+        },
+        {
+          "file": "data\\test\\hole\\seg_000763.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7435
+        },
+        {
+          "file": "data\\test\\hole\\seg_000764.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5884
+        },
+        {
+          "file": "data\\test\\hole\\seg_000765.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5024
+        },
+        {
+          "file": "data\\test\\hole\\seg_000767.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5978
+        },
+        {
+          "file": "data\\test\\hole\\seg_000768.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5794
+        },
+        {
+          "file": "data\\test\\hole\\seg_000770.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9134
+        },
+        {
+          "file": "data\\test\\hole\\seg_000772.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7567
+        },
+        {
+          "file": "data\\test\\hole\\seg_000773.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.9476
+        },
+        {
+          "file": "data\\test\\hole\\seg_000775.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8454
+        },
+        {
+          "file": "data\\test\\hole\\seg_000776.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5272
+        },
+        {
+          "file": "data\\test\\hole\\seg_000778.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6543
+        },
+        {
+          "file": "data\\test\\hole\\seg_000779.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5411
+        },
+        {
+          "file": "data\\test\\hole\\seg_000783.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6009
+        },
+        {
+          "file": "data\\test\\hole\\seg_000785.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5801
+        },
+        {
+          "file": "data\\test\\hole\\seg_000790.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.7637
+        },
+        {
+          "file": "data\\test\\hole\\seg_000791.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.8725
+        },
+        {
+          "file": "data\\test\\hole\\seg_000798.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.5122
+        },
+        {
+          "file": "data\\test\\hole\\seg_000799.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.599
+        },
+        {
+          "file": "data\\test\\hole\\seg_000805.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6745
+        },
+        {
+          "file": "data\\test\\hole\\seg_000810.jpg",
+          "predicted": "broken_end",
+          "confidence": 0.6406
+        }
+      ]
+    },
+    "broken_end_aitex_real_holdout": {
+      "true_class": "broken_end",
+      "total": 1,
+      "correct": 1,
+      "predictions": {
+        "broken_end": 1
+      },
+      "mistakes": []
+    }
+  }
+}

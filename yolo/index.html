@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Defect Detection</title>
+<style>
+:root{
+  --greige:#E4DFD3;--chalk:#F6F4EE;--paper:#FCFBF8;--ink:#16150F;--ink-2:#57544A;
+  --rule:#CDC6B5;--indigo:#23406E;--madder:#A8331F;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:0 clamp(12px,3vw,32px) 32px;color:var(--ink);background:var(--greige);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;
+  padding:18px 0 14px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+h1{margin:0;font-size:22px;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:15px}
+#speed{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;max-width:1080px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;width:100%;max-width:calc(100vh - 110px);aspect-ratio:1;justify-self:center;
+  background:#1d1b16;border-radius:4px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#cfc9ba}
+.panel{background:var(--chalk);border:1px solid var(--rule);border-radius:4px;padding:16px;margin-bottom:14px}
+#verdict{font-size:22px;font-weight:700;margin:0 0 8px}
+#verdict.bad{color:var(--madder)}
+#verdict.ok{color:var(--indigo)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--rule)}
+li b{margin-left:auto;font:600 13px var(--mono)}
+.dot{width:12px;height:12px;border-radius:2px;flex:none}
+label{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
+label:first-child{margin-top:0}
+button,select,input[type=file]{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--rule);
+  border-radius:4px;background:var(--paper);color:var(--ink)}
+button{border-color:var(--indigo);background:var(--indigo);color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+input[type=range]{width:100%;accent-color:var(--indigo)}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+#error{color:var(--madder);font-size:14px;margin:10px 0 0}
+#error:empty{display:none}
+small{display:block;color:var(--ink-2);line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>Live Defect Detection</h1>
+  <span id="speed">Stopped</span>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="view" width="640" height="640"></canvas>
+    <div id="hint">Start the camera and fill the square with cloth.</div>
+  </div>
+  <div>
+    <section class="panel" aria-labelledby="found">
+      <h2 id="found">Found in this frame</h2>
+      <p id="verdict" role="status">Not checking</p>
+      <ul id="list"></ul>
+    </section>
+    <section class="panel">
+      <button id="toggle">Start camera</button>
+      <label for="camera">Camera</label>
+      <select id="camera"><option value="">Default camera</option></select>
+      <label for="conf">Minimum confidence: <span id="confText">40%</span></label>
+      <input id="conf" type="range" min="10" max="90" step="5" value="40">
+      <label for="file">Or check a photo</label>
+      <input id="file" type="file" accept="image/jpeg,image/png">
+      <p id="error" role="alert"></p>
+    </section>
+    <small>Frames are checked on this computer and aren't saved. If no boxes appear, the cloth
+      may still have a defect the model missed.</small>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const COLORS = { Hole: "#E5484D", Horizontal: "#12A5C7", Lines: "#E5B000", Stain: "#C04CD8", Vertical: "#3FA34D" };
+const SIDE = 640;
+const view = $("view"), ctx = view.getContext("2d");
+const video = document.createElement("video");
+video.muted = true; video.playsInline = true;
+const frame = document.createElement("canvas");  // the exact pixels that get checked
+frame.width = frame.height = SIDE;
+const fctx = frame.getContext("2d");
+
+let stream = null;
+let run = 0;        // goes up on every start, stop or photo, so late replies are ignored
+let opening = false;
+let photo = false;
+
+const conf = () => Number($("conf").value) / 100;
+
+function grab(src, w, h) {  // centre square
+  const s = Math.min(w, h);
+  fctx.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, SIDE, SIDE);
+}
+
+async function detect() {
+  const blob = await new Promise((ok) => frame.toBlob(ok, "image/jpeg", 0.92));
+  const res = await fetch("/api/detect?conf=" + conf(), { method: "POST", body: blob });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Server error " + res.status);
+  return res.json();
+}
+
+// Draws the checked frame with its own boxes, so the boxes never lag behind the video.
+function show(found) {
+  ctx.drawImage(frame, 0, 0);
+  ctx.lineWidth = 3;
+  ctx.font = "600 17px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  for (const d of found) {
+    const [x0, y0, x1, y1] = d.box.map((v) => v * SIDE);
+    const text = d.label + " " + Math.round(d.conf * 100) + "%";
+    const w = ctx.measureText(text).width + 12;
+    const tx = Math.max(0, Math.min(x0, SIDE - w)), ty = y0 >= 26 ? y0 - 26 : Math.min(y1, SIDE - 26);
+    ctx.strokeStyle = ctx.fillStyle = COLORS[d.label];
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.fillRect(tx, ty, w, 26);
+    ctx.fillStyle = "#16150F";
+    ctx.fillText(text, tx + 6, ty + 13);
+  }
+  const best = new Map();
+  for (const d of found) {
+    const t = best.get(d.label) || { n: 0, conf: 0 };
+    best.set(d.label, { n: t.n + 1, conf: Math.max(t.conf, d.conf) });
+  }
+  const types = [...best].sort((a, b) => b[1].conf - a[1].conf);
+  setVerdict(types.length ? types.map((t) => t[0]).join(" + ") : "No defect found", types.length ? "bad" : "ok");
+  $("list").replaceChildren(...types.map(([label, t]) => {
+    const li = document.createElement("li"), dot = document.createElement("span"), pct = document.createElement("b");
+    dot.className = "dot"; dot.style.background = COLORS[label];
+    pct.textContent = Math.round(t.conf * 100) + "%";
+    li.append(dot, label + (t.n > 1 ? " × " + t.n : ""), pct);
+    return li;
+  }));
+}
+
+function setVerdict(text, cls) {
+  if ($("verdict").textContent !== text) $("verdict").textContent = text;
+  $("verdict").className = cls || "";
+}
+
+function stop(message) {
+  run++;
+  if (stream) stream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+  stream = null; video.srcObject = null;
+  $("toggle").textContent = "Start camera";
+  $("speed").textContent = "Stopped";
+  setVerdict("Not checking");
+  $("list").replaceChildren();
+  ctx.clearRect(0, 0, SIDE, SIDE);  // never leave old boxes looking live
+  $("hint").hidden = false; $("hint").style.display = "";
+  $("error").textContent = message || "";
+}
+
+async function listCameras() {
+  const current = stream && stream.getVideoTracks()[0].getSettings().deviceId;
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
+  if (!cams.length) return;
+  $("camera").replaceChildren(...cams.map((c, i) => new Option(c.label || "Camera " + (i + 1), c.deviceId)));
+  if (current) $("camera").value = current;
+}
+
+async function start() {
+  if (opening) return;
+  opening = true;
+  $("toggle").disabled = $("camera").disabled = true;
+  stop(); photo = false;
+  const mine = run;
+  try {
+    const id = $("camera").value;
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      width: { ideal: 1280 }, height: { ideal: 720 },
+      ...(id ? { deviceId: { exact: id } } : { facingMode: "environment" }),
+    } });
+    if (mine !== run) { s.getTracks().forEach((t) => t.stop()); return; }
+    stream = s;
+    s.getVideoTracks()[0].onended = () => stop("Camera disconnected. Reconnect it, then start again.");
+    video.srcObject = s;
+    await video.play();
+    if (mine !== run) return;
+    await listCameras();
+    if (mine !== run) return;
+    $("toggle").textContent = "Stop camera";
+    $("hint").style.display = "none";
+    loop(mine);
+  } catch (e) {
+    if (mine === run) stop(e.name === "NotAllowedError" ? "Camera access is blocked. Allow it in the browser, then try again."
+      : e.name === "NotReadableError" ? "The camera is in use by another app or tab. Close that, then try again."
+      : e.name === "NotFoundError" || e.name === "OverconstrainedError" ? "Camera not found."
+      : "Couldn't start the camera: " + e.message);
+  } finally {
+    opening = false;
+    $("toggle").disabled = $("camera").disabled = false;
+  }
+}
+
+async function loop(mine) {
+  let fps = 0, last = performance.now();
+  while (mine === run) {
+    try {
+      if (video.readyState < 2) { await new Promise((r) => setTimeout(r, 50)); continue; }
+      grab(video, video.videoWidth, video.videoHeight);
+      const r = await detect();
+      if (mine !== run) return;
+      show(r.detections);
+      const now = performance.now(), f = 1000 / (now - last);
+      fps = fps ? fps * 0.85 + f * 0.15 : f; last = now;
+      $("speed").textContent = fps.toFixed(1) + " frames/s · model " + Math.round(r.ms) + " ms";
+      await new Promise(requestAnimationFrame);  // also pauses in hidden tabs
+    } catch (e) {
+      if (mine === run) stop("Detection stopped: " + (e instanceof TypeError ? "can't reach the server. Is yolo/app.py running?" : e.message));
+      return;
+    }
+  }
+}
+
+async function checkPhoto() {
+  const mine = run;
+  try {
+    const r = await detect();
+    if (mine !== run) return;
+    $("hint").style.display = "none";
+    show(r.detections);
+    $("speed").textContent = "Photo · model " + Math.round(r.ms) + " ms";
+  } catch (e) {
+    if (mine === run) stop("Couldn't check the photo: " + e.message);
+  }
+}
+
+$("toggle").onclick = () => (stream ? stop() : start());
+$("camera").onchange = () => { if (stream) start(); };
+$("conf").oninput = () => {
+  $("confText").textContent = $("conf").value + "%";
+  if (photo) { run++; checkPhoto(); }
+};
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = "";  // lets the same photo be picked again
+  if (!f) return;
+  stop(); photo = false;
+  const mine = run;
+  try {
+    const img = await createImageBitmap(f);
+    if (mine !== run) return;
+    grab(img, img.width, img.height);
+    photo = true;
+    checkPhoto();
+  } catch {
+    if (mine === run) $("error").textContent = "Couldn't open that photo. Use a JPEG or PNG.";
+  }
+};
+if (!navigator.mediaDevices) {
+  $("toggle").disabled = true;
+  $("error").textContent = "This browser can't use the camera here. Open http://localhost:8002/ instead.";
+}
+</script>
+</body>
+</html>

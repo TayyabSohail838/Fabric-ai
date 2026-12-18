@@ -35,6 +35,19 @@ Useful flags:
 | `--host 0.0.0.0` | Serve to other devices on the network. |
 | `--https` | Self-signed TLS, so phones and tablets can use their camera. |
 | `--no-open` | Don't launch a browser. |
+| `--mill-setup` | Print the observed mill frame layout and pilot camera checklist, then exit. |
+
+The mill setup brief is based on the two site photos in
+`output/pdf/assets/`. They show moving fabric over an illuminated,
+angled inspection frame, operators beside the cloth, guide bars, and
+nearby controls. Use the brief when planning camera position and capture
+tests. The photos are layout references, not labeled defect examples or
+proof that the current model works on this line.
+
+The pilot acceptance target is inspection at **more than 50 m/min** with
+full usable fabric width covered and verified defects recorded at the correct
+roll position. This is a target to test on the mill line, not a measured
+capability of the current app or model.
 
 Browsers only hand over a camera on `localhost` or over HTTPS. To inspect with a phone:
 
@@ -60,13 +73,16 @@ Fly.io, Hugging Face Spaces) — not a serverless function platform.
 
 ## Using it
 
-- **Scan live** — runs continuously, smoothing results over time so the verdict doesn't
-  flicker. Press `L`.
+- **Scan live** — starts automatically when the camera is ready and smooths results over time
+  so the verdict doesn't flicker. Press `L` or **Hold** to pause; press `L` again to resume.
 - **Capture** — one frame, always flip-averaged, added to the log. Press `Space`.
 - **Locate 3×3** — also scores nine tiles of the aperture so you can see *where* in the
   window the defect reads. Press `G`.
 - **Flip average** — averages the prediction over horizontal and vertical mirrors. Slower,
   steadier, and appropriate for woven fabric where a defect looks the same mirrored.
+- **Defect boxes** — on by default. A second model (YOLO11n) draws a box around each defect it
+  finds, with its type and confidence. The boxes are only a guide: see
+  [Defect boxes (YOLO)](#defect-boxes-yolo).
 - **Full frame** — sends the whole visible frame instead of the centre aperture.
 - **How sure the AI must be** — the score Defect or Clean must reach before the app gives
   that verdict. If neither does, it says "Not sure". At 50% or lower, it never says "Not sure".
@@ -109,10 +125,31 @@ Captures export to CSV with the full probability vector per row, for auditing.
 
 ## The model
 
+### Experimental greige scores
+
+The 13 additional rows below the six live classes now run from a separate
+16-class MobileNetV3 checkpoint (`experiments/greige_15_afid_continued/model.pt`).
+`tools/export_greige_onnx.py` exports it to `static/greige_16.onnx`, and
+`static/greige-worker.js` scores camera frames in a worker. These percentages
+are probabilities among the experimental model's 16 labels; they are not
+directly comparable with the six scores above them. The six-class model still
+controls the verdict, auto-stop, capture log, and cloud records. YOLO still
+only draws boxes. A failure to load the greige model shows `Unavailable` and
+does not stop inspection.
+
+The new scores are for exploration. [The 16-class audit](GREIGE_16_CLASS_SQA.md)
+found that eight classes lack real-image evaluation, so these percentages
+should not be used as mill acceptance criteria. To replace the checkpoint,
+retrain and re-run `python tools/export_greige_onnx.py`, then bump the version
+in `static/greige-worker.js` and the worker URL in `static/app.js`.
+
 `fabric_model.pt` is a MobileNetV3-small, fine-tuned from ImageNet weights on six classes,
 `['defect_free', 'hole', 'horizontal', 'lines', 'stain', 'verticle']` (order is fixed).
-The current version, v2, was also trained on synthetic images, but these scores use only real
-images from source photos kept out of training:
+The current version, v2, was also trained on synthetic images. These scores use only real
+images, and the split keeps crops from one source photo together. **There was some overlap:**
+26 clean AFID photos in the scored sets (18 validation, 8 test) were also in the pool used for
+synthetic training backgrounds, so the `defect_free` scores may be too high. Scores that depend
+on those photos, including the averages and accuracy, may be affected too.
 
 | F1 score | Validation (474 images) | Test (333 images) |
 | --- | --- | --- |
@@ -135,17 +172,86 @@ training and make the scores more reliable.
 `app.py` and the browser both run an untrained-weights check at startup (logit spread across
 flat and striped test plates must exceed 0.15) and show a banner if it fails.
 
+### Defect boxes (YOLO)
+
+The original five-class detector still runs from `static/fabric_yolo.onnx`.
+A second, isolated detector in `static/greige_yolo_13.onnx` supplies blue boxes
+for the 13 additional greige defects. `static/greige-yolo-worker.js` runs it
+without changing the six-class verdict or Auto-stop. Both detectors use the
+**Defect boxes** switch. The extra detector is experimental: seven of its
+classes have only synthetic box annotations, and the real holdout for the
+other classes is small. Its boxes are visual suggestions, not verified defect
+locations for mill acceptance.
+
+`tools/build_greige_yolo.py` creates its isolated dataset from synthetic
+pixel changes and exact-match public COCO boxes. `tools/train_greige_yolo.py`
+starts from the original trained YOLO backbone, changes the detection head to
+13 classes, trains on CPU, scores real holdouts, and exports ONNX. The
+original five-class weights and dataset are not overwritten.
+
+`static/fabric_yolo.onnx` (10 MB) runs in `static/yolo-worker.js`, apart from the page. It
+doesn't change the verdict, Auto-stop, session totals, CSV or saved captures. If either YOLO
+model cannot load, the other detector and the rest of the app keep working. The detectors
+and the classifier can disagree.
+
+It was trained on 2,758 images, 2,100 of them synthetic. Synthetic images score much higher
+than real photos:
+
+| mAP50 | Validation | Test |
+| --- | --- | --- |
+| **Real photos** | **0.405** | **0.587** |
+| Synthetic images | 0.971 | 0.922 |
+
+At the app's fixed 40% confidence, with real validation and test photos combined, YOLO found
+61 of 119 defects (51%): `stain` 36/43, `hole` 21/47, `lines` 4/17, `horizontal` 0/5 and
+`verticle` 0/7. To count, a box needed the right type and an IoU of at least 0.5. It gave false
+alarms on 2 of 143 clean photos. The validation photos helped choose the best epoch, so these
+results may be a little too high. **No box doesn't mean the cloth is clean.** It hasn't been
+tested on real mill cloth.
+
+`yolo/build_dataset.py` builds its dataset, and `yolo/train.py` trains and exports it to
+`yolo/fabric_yolo.onnx`. After retraining, copy that file to `static/`, then increase the `?v=`
+number for `fabric_yolo.onnx` in `static/yolo-worker.js`. Whenever the worker changes, also
+increase its `?v=` number in `static/app.js`. `yolo/app.py` is a separate local test page. It uses
+clean photos from the Mendeley dataset and photos from both Roboflow datasets in
+[Dataset credits](#dataset-credits).
+
+YOLO11n comes from [Ultralytics](https://github.com/ultralytics/ultralytics), whose code and
+models are licensed under AGPL-3.0 unless you have their commercial licence. Check which terms
+apply before you publish this app or use it commercially.
+
 ### Retraining
 
 The dataset archives go in the repo root; the generated crops go in `data/` (gitignored).
 
 1. `python tools/build_dataset.py --out data/_all` crops every mapped box or polygon.
 2. `python tools/split_dataset.py --src data/_all --out data` splits 80/15/5 by source photo.
-3. `python tools/train.py --arch mobilenet_v3_small --classes defect_free hole horizontal lines stain verticle --epochs 15 --lr 5e-4`
+3. Add synthetic training images. First put the 140 clean AFID images (see
+   [Dataset credits](#dataset-credits)) in `data/afid_clean/`, then run:
+
+   ```bash
+   python tools/synth_defects.py --remove
+   python tools/synth_defects.py --clean data/train/defect_free data/afid_clean --per-class 1500
+   ```
+
+   The first command deletes old synthetic images, so none are left over from an earlier run.
+   The second adds 1,500 per class (9,000 in total) to `data/train/` only, so validation and
+   test scores still use only real images. Leave out any AFID photos that are also in
+   `data/val/` or `data/test/`; v2 didn't, so some of its scored photos overlapped. To check samples first, add `--preview preview.png`
+   to the second command. That saves a sample sheet without adding any training images. Then
+   run the command again without it.
+4. `python tools/train.py --arch mobilenet_v3_small --classes defect_free hole horizontal lines stain verticle --epochs 15 --lr 5e-4`
    keeps the epoch with the best val macro-F1 in `data/fabric_model.pt`. Copy it over
    `fabric_model.pt`.
-4. `python export_onnx.py` regenerates `static/fabric_model.onnx` and refuses to write a
+5. `python export_onnx.py` regenerates `static/fabric_model.onnx` and refuses to write a
    graph that drifts from PyTorch by more than 1e-5.
+6. Every time the model changes, increase the number after `?v=` in `static/app.js`. For
+   example, change `fabric_model.onnx?v=2` to `fabric_model.onnx?v=3`. Deploy `app.js` and the
+   new model together. `vercel.json` lets browsers keep the model for a year, so without a new
+   number, returning visitors may keep using the old one.
+
+These steps use v2's training method, but the new model won't be identical. v2's training was
+interrupted and resumed, and bad crops were removed from its data.
 
 ### Using captures from the app
 
@@ -252,6 +358,9 @@ static/index.html        page
 static/styles.css        design tokens and layout
 static/app.js            camera, inference, readout, capture log
 static/fabric_model.onnx the deployed model (v2, 6.1 MB)
+static/yolo-worker.js    finds defect boxes in the background
+static/fabric_yolo.onnx  the YOLO model for defect boxes (10 MB)
+yolo/                    YOLO dataset, training and local test page
 app.py                   local dev server + optional REST API
 export_onnx.py           fabric_model.pt -> static/fabric_model.onnx, with a parity check
 vercel.json              static deploy config

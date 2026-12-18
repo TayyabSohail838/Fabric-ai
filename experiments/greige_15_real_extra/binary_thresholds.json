@@ -1,0 +1,94 @@
+{
+  "scope": "exploratory real textile binary flag; not target-mill validated",
+  "calibration": "at most 1% clean false alarms on real validation",
+  "validation": [
+    {
+      "threshold": 0.5,
+      "clean_total": 250,
+      "false_alarms": 7,
+      "defect_total": 250,
+      "detected_defects": 246
+    },
+    {
+      "threshold": 0.8,
+      "clean_total": 250,
+      "false_alarms": 4,
+      "defect_total": 250,
+      "detected_defects": 242
+    },
+    {
+      "threshold": 0.95,
+      "clean_total": 250,
+      "false_alarms": 2,
+      "defect_total": 250,
+      "detected_defects": 237
+    },
+    {
+      "threshold": 0.9292766319046021,
+      "clean_total": 250,
+      "false_alarms": 2,
+      "defect_total": 250,
+      "detected_defects": 238
+    }
+  ],
+  "test": [
+    {
+      "threshold": 0.5,
+      "clean_total": 83,
+      "false_alarms": 4,
+      "defect_total": 269,
+      "detected_defects": 267
+    },
+    {
+      "threshold": 0.8,
+      "clean_total": 83,
+      "false_alarms": 3,
+      "defect_total": 269,
+      "detected_defects": 266
+    },
+    {
+      "threshold": 0.95,
+      "clean_total": 83,
+      "false_alarms": 1,
+      "defect_total": 269,
+      "detected_defects": 266
+    },
+    {
+      "threshold": 0.9292766319046021,
+      "clean_total": 83,
+      "false_alarms": 1,
+      "defect_total": 269,
+      "detected_defects": 266
+    }
+  ],
+  "afid_clean_external_source": [
+    {
+      "threshold": 0.5,
+      "clean_total": 140,
+      "false_alarms": 140,
+      "defect_total": 0,
+      "detected_defects": 0
+    },
+    {
+      "threshold": 0.8,
+      "clean_total": 140,
+      "false_alarms": 134,
+      "defect_total": 0,
+      "detected_defects": 0
+    },
+    {
+      "threshold": 0.95,
+      "clean_total": 140,
+      "false_alarms": 110,
+      "defect_total": 0,
+      "detected_defects": 0
+    },
+    {
+      "threshold": 0.9292766319046021,
+      "clean_total": 140,
+      "false_alarms": 119,
+      "defect_total": 0,
+      "detected_defects": 0
+    }
+  ]
+}
