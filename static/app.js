@@ -18,6 +18,10 @@
   const btnLive = $("btn-live");
   const btnLiveText = $("btn-live-text");
   const btnCapture = $("btn-capture");
+  const btnOpenImage = $("btn-open-image");
+  const imageFile = $("image-file");
+  const openedImage = $("opened-image");
+  const btnUseCamera = $("btn-use-camera");
   const btnExport = $("btn-export");
   const btnClear = $("btn-clear");
   const optGrid = $("opt-grid");
@@ -88,6 +92,8 @@
 
   let session = null;
   let stream = null;
+  let imageUrl = null;
+  let imageGeneration = 0;
   let currentDeviceId = null;
   let lostDeviceId = null; // set while waiting for a disconnected camera
   let cameraStarting = false;
@@ -259,6 +265,7 @@
             ready = true;
             status("Waiting");
             $("greige-status").textContent = "Experimental model ready; scores update during live scanning or capture.";
+            if (imageUrl) watch();
             return;
           }
           if (data.id !== id) { busy = false; return; }
@@ -273,7 +280,7 @@
       } catch (error) { fail(error); }
     }
     function watch() {
-      if (!ready || busy || !cameraLive()) return;
+      if (!ready || busy || !sourceReady()) return;
       const { src } = geometry();
       if (!src) return;
       ctx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
@@ -391,14 +398,15 @@
   // What's on screen: the camera or, during an alarm, the held frame. Captures
   // read from here too, so they save what the operator sees.
   const showingHeld = () => !!alarm && !alarm.test;
-  const picture = () => (showingHeld() ? held : feed);
+  const picture = () => (showingHeld() ? held : imageUrl ? openedImage : feed);
+  const sourceReady = () => !!imageUrl || cameraLive();
 
   // Where the reticle sits on screen, and which source pixels that is.
   function geometry() {
     const W = viewport.clientWidth;
     const H = viewport.clientHeight;
-    const vw = showingHeld() ? held.width : feed.videoWidth;
-    const vh = showingHeld() ? held.height : feed.videoHeight;
+    const vw = showingHeld() ? held.width : imageUrl ? openedImage.naturalWidth : feed.videoWidth;
+    const vh = showingHeld() ? held.height : imageUrl ? openedImage.naturalHeight : feed.videoHeight;
 
     let box;
     if (optFull.checked) {
@@ -437,8 +445,8 @@
 
   async function scan({ tta, grid }) {
     const { src } = geometry();
-    if (!src || !session || !cameraLive()) return null;
-    const source = stream;
+    if (!src || !session || !sourceReady()) return null;
+    const source = imageUrl || stream;
     const image = picture();
 
     const started = performance.now();
@@ -469,7 +477,7 @@
 
     const logits = await runBatch(buffer, views);
     // The camera went away or was switched meanwhile: drop the result.
-    if (stream !== source || !cameraLive()) return null;
+    if ((imageUrl || stream) !== source || !sourceReady()) return null;
 
     // The verdict averages its mirrors; tiles only need to say where.
     let probs = softmax(logits, 0);
@@ -658,7 +666,7 @@
   }
 
   function startLive() {
-    if (!cameraLive() || !session || showingHeld()) return;
+    if (imageUrl || !cameraLive() || !session || showingHeld()) return;
     if (alarm) clearAlarm(); // a test mustn't hide a real alarm
     siren.unlock(); // browsers only allow sound after a click or key press
     live = true;
@@ -1159,7 +1167,7 @@
 
   async function capture() {
     // The button is off while a capture runs. Space has to respect that too.
-    if (btnCapture.disabled || !cameraLive() || !session) return;
+    if (btnCapture.disabled || !sourceReady() || !session) return;
     const { src } = geometry();
     if (!src) return;
     const truth = optTruth.value || null; // the label for this frame
@@ -1188,7 +1196,7 @@
     } catch (err) {
       showNote("Capture failed: " + err.message, true);
     } finally {
-      btnCapture.disabled = !cameraLive();
+      btnCapture.disabled = !sourceReady();
       if (!live) setTimeout(() => { freeze.hidden = true; }, 600);
     }
   }
@@ -1403,6 +1411,69 @@
     }
   }
 
+  async function openImage(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showNote("Choose an image file.", true);
+      return;
+    }
+    const generation = ++imageGeneration;
+    const nextUrl = URL.createObjectURL(file);
+    try {
+      const check = new Image();
+      check.src = nextUrl;
+      await check.decode();
+      if (generation !== imageGeneration) return;
+      stopLive();
+      const oldUrl = imageUrl;
+      openedImage.src = nextUrl;
+      await openedImage.decode();
+      if (generation !== imageGeneration) return;
+      imageUrl = nextUrl;
+      openedImage.hidden = false;
+      btnUseCamera.hidden = false;
+      btnLive.disabled = true;
+      btnCapture.disabled = true;
+      freeze.hidden = true;
+      resetReadout("Image opened");
+      placeAperture();
+      showNote(`${file.name} opened. The image is inspected locally in this browser.`);
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      greige.watch();
+      const { src } = geometry();
+      boxes.detect(openedImage, src).then(found => { if (imageUrl === nextUrl && found) boxes.paint(boxLayer, found, true); });
+      extraBoxes.detect(openedImage, src).then(found => { if (imageUrl === nextUrl && found) extraBoxes.paint(extraBoxLayer, found, true); });
+      const out = await scan({ tta: true, grid: optGrid.checked });
+      if (out && imageUrl === nextUrl) {
+        smoothed = out.probs.slice();
+        render(out.probs);
+        paintTiles(out.tiles);
+        $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
+      }
+    } catch (err) {
+      showNote("Could not open image: " + err.message, true);
+    } finally {
+      if (imageUrl === nextUrl) btnCapture.disabled = !session;
+      if (imageUrl !== nextUrl) URL.revokeObjectURL(nextUrl);
+    }
+  }
+
+  function useCamera() {
+    ++imageGeneration;
+    const oldUrl = imageUrl;
+    imageUrl = null;
+    openedImage.hidden = true;
+    openedImage.removeAttribute("src");
+    btnUseCamera.hidden = true;
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    resetReadout("Standing by");
+    placeAperture();
+    btnLive.disabled = !cameraLive();
+    btnCapture.disabled = !cameraLive();
+    if (cameraLive()) startLive();
+    else startCamera(null);
+  }
+
   async function openCamera(deviceId) {
     const resumeScan = live || currentDeviceId === null;
     stopLive();
@@ -1439,6 +1510,7 @@
     feed.srcObject = opened;
     await feed.play().catch(() => {});
     if (stream !== opened) return; // lost while starting
+    if (imageUrl) { await listCameras(); return; }
     btnLive.disabled = showingHeld(); // clear the alarm first
     btnCapture.disabled = false;
 
@@ -1456,6 +1528,13 @@
 
   btnLive.addEventListener("click", () => (live ? stopLive() : startLive()));
   btnCapture.addEventListener("click", capture);
+  btnOpenImage.addEventListener("click", () => imageFile.click());
+  imageFile.addEventListener("change", () => {
+    const file = imageFile.files?.[0];
+    imageFile.value = "";
+    openImage(file);
+  });
+  btnUseCamera.addEventListener("click", useCamera);
   btnExport.addEventListener("click", exportCsv);
   btnClear.addEventListener("click", clearLog);
   cameraSelect.addEventListener("change", () => {
@@ -1566,6 +1645,7 @@
       const loaded = await loadModel();
       session = loaded.session;
       $("spec-backend").textContent = loaded.backend;
+      btnOpenImage.disabled = false;
     } catch (err) {
       showNote("Could not load fabric_model.onnx: " + err.message, true);
       return;
@@ -1582,13 +1662,13 @@
       $("alert").hidden = false;
     }
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showNote("This browser will not share a camera over an insecure connection. Open the app on localhost or over HTTPS.", true);
-      return;
-    }
     boxes.boot();
     extraBoxes.boot();
     greige.start();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showNote("Camera unavailable here. Open an image to inspect it.", true);
+      return;
+    }
     navigator.mediaDevices.addEventListener("devicechange", () => {
       onDeviceChange().catch((err) => console.warn("[camera] Reconnect failed:", err));
     });

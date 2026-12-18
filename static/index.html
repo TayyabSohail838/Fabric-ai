@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
      together (here and for app.js) if a browser ever mixes old and new files. -->
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -58,6 +58,7 @@
   <section class="stage" aria-label="Camera">
     <div class="viewport" id="viewport">
       <video id="feed" playsinline muted autoplay></video>
+      <img class="viewport__image" id="opened-image" alt="Opened fabric image" hidden>
       <!-- the frame that set off the alarm, held until it's cleared -->
       <canvas class="viewport__held" id="held" hidden></canvas>
 
@@ -88,6 +89,9 @@
         <span class="btn__dot" aria-hidden="true"></span><span id="btn-live-text">Scan live</span>
       </button>
       <button class="btn" id="btn-capture" type="button">Capture <kbd>space</kbd></button>
+      <button class="btn" id="btn-open-image" type="button" disabled>Open image</button>
+      <input id="image-file" type="file" accept="image/*" hidden aria-label="Choose fabric image">
+      <button class="btn" id="btn-use-camera" type="button" hidden>Use camera</button>
       <label class="truth" title="What the cloth under the aperture really is. Saved with the next capture as its training label, then reset.">
         <span>Cloth is</span>
         <select id="opt-truth"><option value="">Not labelled</option></select>
@@ -201,6 +205,6 @@
   </ol>
 </section>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -102,6 +102,8 @@ kbd{
   background:#100F0B;border:1px solid var(--rule);border-radius:4px;box-shadow:var(--shadow);
 }
 #feed{width:100%;height:100%;object-fit:cover;display:block;background:#100F0B}
+.viewport__image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewport__image[hidden]{display:none}
 .viewport__held{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .viewport__held[hidden]{display:none}
 .viewport__freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -195,6 +197,7 @@ kbd{
   padding:8px 14px;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s;
 }
 .btn:hover{border-color:var(--ink-3)}
+.btn[hidden]{display:none}
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn--primary{background:var(--indigo);border-color:var(--indigo-deep);color:var(--paper)}
