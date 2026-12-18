@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:app": "node run.mjs",
+    "test:preview": "node preview.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@playwright/mcp": "0.0.88"
+  }
+}
