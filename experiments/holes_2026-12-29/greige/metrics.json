@@ -1,0 +1,4440 @@
+{
+  "labels": [
+    "defect_free",
+    "hole",
+    "broken_end",
+    "broken_pick",
+    "slub",
+    "knot",
+    "oil_stain",
+    "double_weft",
+    "foreign_fibre",
+    "weft_bar",
+    "reed_mark",
+    "snag",
+    "neps",
+    "float",
+    "thin_place",
+    "crease_mark"
+  ],
+  "base_weights": "experiments\\greige_15_afid_continued\\model.pt",
+  "training_count": 1877,
+  "archive_replay": 1119,
+  "new_training_views": {
+    "detail": 27,
+    "wide": 81,
+    "control": 40,
+    "full": 10,
+    "synthetic": 600
+  },
+  "epoch": 27,
+  "validation_guard": true,
+  "baseline": {
+    "archive_val": {
+      "total": 497,
+      "correct": 482,
+      "hole_count": 60,
+      "hole_correct": 59,
+      "false_holes": 5,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 247,
+          "oil_stain": 1,
+          "reed_mark": 1,
+          "crease_mark": 1
+        },
+        "hole": {
+          "defect_free": 1,
+          "hole": 59
+        },
+        "broken_end": {
+          "hole": 4,
+          "broken_end": 47
+        },
+        "broken_pick": {
+          "defect_free": 4
+        },
+        "knot": {
+          "knot": 1
+        },
+        "oil_stain": {
+          "defect_free": 1,
+          "oil_stain": 124,
+          "crease_mark": 1
+        },
+        "neps": {
+          "neps": 3
+        },
+        "crease_mark": {
+          "hole": 1,
+          "crease_mark": 1
+        }
+      }
+    },
+    "archive_synthetic_val": {
+      "total": 552,
+      "correct": 545,
+      "hole_count": 35,
+      "hole_correct": 33,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 32,
+          "crease_mark": 3
+        },
+        "hole": {
+          "hole": 33,
+          "neps": 2
+        },
+        "broken_end": {
+          "broken_end": 35
+        },
+        "broken_pick": {
+          "broken_pick": 35
+        },
+        "slub": {
+          "slub": 34,
+          "float": 1
+        },
+        "knot": {
+          "knot": 35
+        },
+        "oil_stain": {
+          "oil_stain": 35
+        },
+        "double_weft": {
+          "double_weft": 35
+        },
+        "foreign_fibre": {
+          "foreign_fibre": 35
+        },
+        "weft_bar": {
+          "weft_bar": 35
+        },
+        "reed_mark": {
+          "reed_mark": 35
+        },
+        "snag": {
+          "snag": 35
+        },
+        "neps": {
+          "neps": 35
+        },
+        "float": {
+          "float": 35
+        },
+        "thin_place": {
+          "defect_free": 1,
+          "thin_place": 26
+        },
+        "crease_mark": {
+          "crease_mark": 35
+        }
+      }
+    },
+    "new_val_roi": {
+      "total": 23,
+      "correct": 6,
+      "hole_count": 18,
+      "hole_correct": 2,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 4,
+          "reed_mark": 1
+        },
+        "hole": {
+          "hole": 2,
+          "knot": 5,
+          "neps": 11
+        }
+      }
+    },
+    "new_val_full": {
+      "total": 5,
+      "correct": 0,
+      "hole_count": 5,
+      "hole_correct": 0,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "neps": 5
+        }
+      }
+    },
+    "archive_test": {
+      "total": 242,
+      "correct": 228,
+      "hole_count": 79,
+      "hole_correct": 70,
+      "false_holes": 1,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 80,
+          "oil_stain": 3
+        },
+        "hole": {
+          "hole": 70,
+          "broken_end": 9
+        },
+        "broken_end": {
+          "broken_end": 1
+        },
+        "broken_pick": {
+          "defect_free": 1
+        },
+        "knot": {
+          "knot": 2
+        },
+        "oil_stain": {
+          "oil_stain": 74
+        },
+        "neps": {
+          "hole": 1
+        },
+        "crease_mark": {
+          "crease_mark": 1
+        }
+      }
+    },
+    "new_test_roi": {
+      "total": 67,
+      "correct": 28,
+      "hole_count": 50,
+      "hole_correct": 11,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 17
+        },
+        "hole": {
+          "defect_free": 5,
+          "hole": 11,
+          "broken_end": 3,
+          "broken_pick": 3,
+          "slub": 2,
+          "knot": 6,
+          "oil_stain": 2,
+          "neps": 16,
+          "thin_place": 2
+        }
+      }
+    },
+    "new_test_full": {
+      "total": 17,
+      "correct": 4,
+      "hole_count": 17,
+      "hole_correct": 4,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 11,
+          "hole": 4,
+          "broken_pick": 2
+        }
+      }
+    }
+  },
+  "candidate": {
+    "archive_val": {
+      "total": 497,
+      "correct": 480,
+      "hole_count": 60,
+      "hole_correct": 59,
+      "false_holes": 7,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 247,
+          "oil_stain": 1,
+          "reed_mark": 1,
+          "crease_mark": 1
+        },
+        "hole": {
+          "defect_free": 1,
+          "hole": 59
+        },
+        "broken_end": {
+          "hole": 6,
+          "broken_end": 45
+        },
+        "broken_pick": {
+          "defect_free": 4
+        },
+        "knot": {
+          "knot": 1
+        },
+        "oil_stain": {
+          "defect_free": 1,
+          "oil_stain": 124,
+          "crease_mark": 1
+        },
+        "neps": {
+          "neps": 3
+        },
+        "crease_mark": {
+          "hole": 1,
+          "crease_mark": 1
+        }
+      }
+    },
+    "archive_synthetic_val": {
+      "total": 552,
+      "correct": 546,
+      "hole_count": 35,
+      "hole_correct": 34,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 32,
+          "crease_mark": 3
+        },
+        "hole": {
+          "hole": 34,
+          "neps": 1
+        },
+        "broken_end": {
+          "broken_end": 35
+        },
+        "broken_pick": {
+          "broken_pick": 35
+        },
+        "slub": {
+          "slub": 34,
+          "float": 1
+        },
+        "knot": {
+          "knot": 35
+        },
+        "oil_stain": {
+          "oil_stain": 35
+        },
+        "double_weft": {
+          "double_weft": 35
+        },
+        "foreign_fibre": {
+          "foreign_fibre": 35
+        },
+        "weft_bar": {
+          "weft_bar": 35
+        },
+        "reed_mark": {
+          "reed_mark": 35
+        },
+        "snag": {
+          "snag": 35
+        },
+        "neps": {
+          "neps": 35
+        },
+        "float": {
+          "float": 35
+        },
+        "thin_place": {
+          "defect_free": 1,
+          "thin_place": 26
+        },
+        "crease_mark": {
+          "crease_mark": 35
+        }
+      }
+    },
+    "new_val_roi": {
+      "total": 23,
+      "correct": 22,
+      "hole_count": 18,
+      "hole_correct": 18,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 4,
+          "reed_mark": 1
+        },
+        "hole": {
+          "hole": 18
+        }
+      }
+    },
+    "new_val_full": {
+      "total": 5,
+      "correct": 4,
+      "hole_count": 5,
+      "hole_correct": 4,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "hole": 4,
+          "neps": 1
+        }
+      }
+    },
+    "archive_test": {
+      "total": 242,
+      "correct": 230,
+      "hole_count": 79,
+      "hole_correct": 72,
+      "false_holes": 1,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 80,
+          "oil_stain": 3
+        },
+        "hole": {
+          "hole": 72,
+          "broken_end": 7
+        },
+        "broken_end": {
+          "broken_end": 1
+        },
+        "broken_pick": {
+          "defect_free": 1
+        },
+        "knot": {
+          "knot": 2
+        },
+        "oil_stain": {
+          "oil_stain": 74
+        },
+        "neps": {
+          "hole": 1
+        },
+        "crease_mark": {
+          "crease_mark": 1
+        }
+      }
+    },
+    "new_test_roi": {
+      "total": 67,
+      "correct": 61,
+      "hole_count": 50,
+      "hole_correct": 45,
+      "false_holes": 1,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 16,
+          "hole": 1
+        },
+        "hole": {
+          "defect_free": 3,
+          "hole": 45,
+          "broken_pick": 1,
+          "oil_stain": 1
+        }
+      }
+    },
+    "new_test_full": {
+      "total": 17,
+      "correct": 12,
+      "hole_count": 17,
+      "hole_correct": 12,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 4,
+          "hole": 12,
+          "broken_pick": 1
+        }
+      }
+    }
+  },
+  "history": [
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 464,
+        "hole_count": 60,
+        "hole_correct": 60,
+        "false_holes": 24,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "hole": 60
+          },
+          "broken_end": {
+            "hole": 22,
+            "broken_end": 29
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 17,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 17,
+            "neps": 1
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 2,
+        "hole_count": 5,
+        "hole_correct": 2,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 2,
+            "neps": 3
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 465,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 22,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 20,
+            "broken_end": 31
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 465,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 22,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 20,
+            "broken_end": 31
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 470,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 17,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 15,
+            "broken_end": 36
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 474,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 13,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 11,
+            "broken_end": 40
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 475,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 12,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 10,
+            "broken_end": 41
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 475,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 12,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 10,
+            "broken_end": 41
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 476,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 9,
+            "broken_end": 42
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 476,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 9,
+            "broken_end": 42
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 476,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 9,
+            "broken_end": 42
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 471,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 16,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 14,
+            "broken_end": 37
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 478,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 9,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 8,
+            "broken_end": 43
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 475,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 12,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 10,
+            "broken_end": 41
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "hole": 1,
+            "neps": 2
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 479,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 7,
+            "broken_end": 44
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 478,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 9,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 8,
+            "broken_end": 43
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 479,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 7,
+            "broken_end": 44
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 476,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 10,
+            "broken_end": 41
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 545,
+        "hole_count": 35,
+        "hole_correct": 33,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 33,
+            "neps": 2
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 476,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 10,
+            "broken_end": 41
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 479,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 7,
+            "broken_end": 44
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 478,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 9,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 8,
+            "broken_end": 43
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 477,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 10,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 9,
+            "broken_end": 42
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 479,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 7,
+            "broken_end": 44
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 477,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 10,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 9,
+            "broken_end": 42
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 481,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 6,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 5,
+            "broken_end": 46
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 474,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 13,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 12,
+            "broken_end": 39
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 478,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 9,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 8,
+            "broken_end": 43
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 480,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 7,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 6,
+            "broken_end": 45
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 479,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 7,
+            "broken_end": 44
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 546,
+        "hole_count": 35,
+        "hole_correct": 34,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 34,
+            "neps": 1
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 3,
+        "hole_count": 5,
+        "hole_correct": 3,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 3,
+            "neps": 2
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 480,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 7,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 6,
+            "broken_end": 45
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "hole": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 22,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 4,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 497,
+        "correct": 478,
+        "hole_count": 60,
+        "hole_correct": 59,
+        "false_holes": 8,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 247,
+            "oil_stain": 1,
+            "reed_mark": 1,
+            "crease_mark": 1
+          },
+          "hole": {
+            "defect_free": 1,
+            "hole": 59
+          },
+          "broken_end": {
+            "hole": 8,
+            "broken_end": 43
+          },
+          "broken_pick": {
+            "defect_free": 4
+          },
+          "knot": {
+            "knot": 1
+          },
+          "oil_stain": {
+            "defect_free": 1,
+            "oil_stain": 124,
+            "crease_mark": 1
+          },
+          "neps": {
+            "neps": 3
+          },
+          "crease_mark": {
+            "oil_stain": 1,
+            "crease_mark": 1
+          }
+        }
+      },
+      "archive_synthetic_val": {
+        "total": 552,
+        "correct": 547,
+        "hole_count": 35,
+        "hole_correct": 35,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 32,
+            "crease_mark": 3
+          },
+          "hole": {
+            "hole": 35
+          },
+          "broken_end": {
+            "broken_end": 35
+          },
+          "broken_pick": {
+            "broken_pick": 35
+          },
+          "slub": {
+            "slub": 34,
+            "float": 1
+          },
+          "knot": {
+            "knot": 35
+          },
+          "oil_stain": {
+            "oil_stain": 35
+          },
+          "double_weft": {
+            "double_weft": 35
+          },
+          "foreign_fibre": {
+            "foreign_fibre": 35
+          },
+          "weft_bar": {
+            "weft_bar": 35
+          },
+          "reed_mark": {
+            "reed_mark": 35
+          },
+          "snag": {
+            "snag": 35
+          },
+          "neps": {
+            "neps": 35
+          },
+          "float": {
+            "float": 35
+          },
+          "thin_place": {
+            "defect_free": 1,
+            "thin_place": 26
+          },
+          "crease_mark": {
+            "crease_mark": 35
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 21,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 1,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 3,
+            "hole": 1,
+            "reed_mark": 1
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 4,
+        "hole_count": 5,
+        "hole_correct": 4,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 4,
+            "neps": 1
+          }
+        }
+      }
+    }
+  ],
+  "onnx_max_abs_logit_error": 1.2874603271484375e-05
+}

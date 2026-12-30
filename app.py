@@ -13,20 +13,24 @@ import ipaddress
 import json
 import os
 import socket
+import sqlite3
 import sys
 import threading
 import time
 import webbrowser
+from contextlib import closing
+from datetime import datetime
 from pathlib import Path
+from uuid import UUID
 
 import numpy as np
 import PIL
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from starlette.requests import ClientDisconnect
@@ -34,6 +38,7 @@ from starlette.requests import ClientDisconnect
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 WEIGHTS = ROOT / "fabric_model.pt"
+ALARM_DB = ROOT / "data" / "alarm-captures.sqlite3"
 
 # Raw class order is fixed by training - do not reorder.
 # (name, display label, what the operator is looking at)
@@ -303,6 +308,88 @@ async def predict(request: Request, tta: bool = False, grid: bool = False):
             return JSONResponse(await run_in_threadpool(score, raw, tta, grid))
     finally:
         pending -= 1
+
+
+def alarm_station(request: Request) -> None:
+    hosts = {"localhost", "127.0.0.1", "::1"}
+    if not request.client or request.client.host not in hosts or request.url.hostname not in hosts:
+        raise HTTPException(status_code=403, detail="Alarm photos are available on the inspection station.")
+
+
+def alarm_db() -> sqlite3.Connection:
+    ALARM_DB.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(ALARM_DB)
+    try:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS alarm_captures (
+                seq INTEGER PRIMARY KEY,
+                id TEXT NOT NULL UNIQUE,
+                captured_at TEXT NOT NULL,
+                defect TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                photo BLOB NOT NULL
+            )
+        """)
+    except Exception:
+        db.close()
+        raise
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def save_alarm_photo(photo_id: UUID, at: datetime, defect: str, score: int, photo: bytes) -> None:
+    try:
+        with Image.open(io.BytesIO(photo), formats=("JPEG",)) as image:
+            if image.width * image.height > MAX_PIXELS:
+                raise HTTPException(status_code=413, detail="Alarm photo is too large.")
+            image.load()
+    except (OSError, Image.DecompressionBombError) as error:
+        raise HTTPException(status_code=400, detail="Invalid alarm JPEG.") from error
+    with closing(alarm_db()) as db, db:
+        db.execute(
+            "INSERT INTO alarm_captures (id, captured_at, defect, score, photo) "
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
+            (str(photo_id), at.isoformat(), defect, score, photo),
+        )
+
+
+@app.put("/api/alarm-captures/{photo_id}", status_code=204, dependencies=[Depends(alarm_station)])
+async def save_alarm_capture(
+    request: Request, photo_id: UUID, at: datetime,
+    defect: str = Query(min_length=1, max_length=64), score: int = Query(ge=0, le=100),
+):
+    if request.headers.get("content-type") != "image/jpeg":
+        raise HTTPException(status_code=415, detail="Expected a JPEG photo.")
+    if at.utcoffset() is None:
+        raise HTTPException(status_code=422, detail="Capture time must include a timezone.")
+    photo = await read_body(request)
+    await run_in_threadpool(save_alarm_photo, photo_id, at, defect, score, photo)
+    return Response(status_code=204)
+
+
+@app.get("/api/alarm-captures", dependencies=[Depends(alarm_station)])
+def alarm_captures(before: int | None = Query(default=None, gt=0, le=2**63 - 1)):
+    limit = 24
+    with closing(alarm_db()) as db:
+        rows = db.execute(
+            "SELECT seq, id, captured_at, defect, score FROM alarm_captures "
+            "WHERE (? IS NULL OR seq < ?) ORDER BY seq DESC LIMIT ?",
+            (before, before, limit + 1),
+        ).fetchall()
+    return JSONResponse(
+        {"photos": [dict(row) for row in rows[:limit]],
+         "next": rows[limit - 1]["seq"] if len(rows) > limit else None},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/alarm-captures/{photo_id}", dependencies=[Depends(alarm_station)])
+def alarm_photo(photo_id: UUID):
+    with closing(alarm_db()) as db:
+        row = db.execute("SELECT photo FROM alarm_captures WHERE id = ?", (str(photo_id),)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Alarm photo not found.")
+    return Response(row["photo"], media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
 class FreshStaticFiles(StaticFiles):

@@ -1,0 +1,68 @@
+{
+  "baseline": {
+    "roi": {
+      "total": 67,
+      "correct": 40,
+      "hole_count": 50,
+      "hole_correct": 23,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 17
+        },
+        "hole": {
+          "defect_free": 1,
+          "hole": 23,
+          "horizontal": 4,
+          "stain": 22
+        }
+      }
+    },
+    "full": {
+      "total": 17,
+      "correct": 7,
+      "hole_count": 17,
+      "hole_correct": 7,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 4,
+          "hole": 7,
+          "stain": 6
+        }
+      }
+    }
+  },
+  "candidate": {
+    "roi": {
+      "total": 67,
+      "correct": 65,
+      "hole_count": 50,
+      "hole_correct": 49,
+      "false_holes": 1,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 16,
+          "hole": 1
+        },
+        "hole": {
+          "defect_free": 1,
+          "hole": 49
+        }
+      }
+    },
+    "full": {
+      "total": 17,
+      "correct": 16,
+      "hole_count": 17,
+      "hole_correct": 16,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 1,
+          "hole": 16
+        }
+      }
+    }
+  }
+}

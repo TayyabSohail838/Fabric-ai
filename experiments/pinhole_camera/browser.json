@@ -1,0 +1,137 @@
+{
+  "report": [
+    {
+      "source": "IMG_7791_04",
+      "positive": true,
+      "localized": true,
+      "detected": true,
+      "x": 0.597222,
+      "y": 0.48828099999999997,
+      "width": 432,
+      "height": 768,
+      "main": "Clean"
+    },
+    {
+      "source": "IMG_7791_04",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Clean"
+    },
+    {
+      "source": "IMG_7791_05",
+      "positive": true,
+      "localized": true,
+      "detected": true,
+      "x": 0.34722200000000003,
+      "y": 0.838542,
+      "width": 432,
+      "height": 768,
+      "main": "Clean"
+    },
+    {
+      "source": "IMG_7791_05",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Clean"
+    },
+    {
+      "source": "IMG_7791_12",
+      "positive": true,
+      "localized": true,
+      "detected": true,
+      "x": 0.638889,
+      "y": 0.440104,
+      "width": 432,
+      "height": 768,
+      "main": "Hold steady"
+    },
+    {
+      "source": "IMG_7791_12",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Clean"
+    },
+    {
+      "source": "IMG_7792_03",
+      "positive": true,
+      "localized": true,
+      "detected": true,
+      "x": 0.636574,
+      "y": 0.864583,
+      "width": 432,
+      "height": 768,
+      "main": "Hole"
+    },
+    {
+      "source": "IMG_7792_03",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Hold steady"
+    },
+    {
+      "source": "IMG_7792_07",
+      "positive": true,
+      "localized": true,
+      "detected": true,
+      "x": 0.275463,
+      "y": 0.7460939999999999,
+      "width": 432,
+      "height": 768,
+      "main": "Hole"
+    },
+    {
+      "source": "IMG_7792_07",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Hold steady"
+    },
+    {
+      "source": "IMG_7792_10",
+      "positive": true,
+      "localized": false,
+      "detected": true,
+      "x": 0.460648,
+      "y": 0.615885,
+      "width": 432,
+      "height": 768,
+      "main": "Stain"
+    },
+    {
+      "source": "IMG_7792_10",
+      "positive": false,
+      "localized": false,
+      "detected": false,
+      "x": null,
+      "y": null,
+      "width": 256,
+      "height": 256,
+      "main": "Clean"
+    }
+  ],
+  "liveFixture": true
+}

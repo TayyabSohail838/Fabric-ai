@@ -3,17 +3,28 @@
 A browser-based fabric defect detector. Point a camera at cloth, get a classification per
 frame — live or one capture at a time — with a session log you can export.
 
-**The model runs on the device, in the browser.** Live video never leaves the machine and
-there is no inference server, so the whole thing deploys as static files.
+**The model runs on the device, in the browser.** Live video never leaves the machine.
 
-**Captures can leave the machine.** If Supabase is set up (`static/supabase-config.js`), each
-capture sends its image, result, settings, time, any "Cloth is" label, and random IDs for the
+**Manual captures can leave the machine.** If Supabase is set up (`static/supabase-config.js`), each
+manual capture sends its image, result, settings, time, any "Cloth is" label, and random IDs for the
 browser and session. The page says so above the capture log. Without Supabase, captures stay
 in the page.
+
+**Alarm photos are saved on the inspection station.** When Auto-stop triggers a defect
+alarm, the app saves the frozen frame to `data/alarm-captures.sqlite3`. Open the app at
+`http://localhost:8000/` and look under **Captures → Alarm photos** to review it in a later
+session. Click a thumbnail to open the full frame. This requires the local Python server.
+The **Test alarm** and **Clear** buttons leave the saved history intact.
 
 Replaces the OpenCV desktop window in `webcam_demo.py`, which is kept as-is for reference.
 
 ## Run it locally
+
+Copy the trained `fabric_model.pt` to the project root and the ONNX exports to
+`static/` from your local model files. The app expects `fabric_model.onnx`,
+`fabric_yolo.onnx`, `fabric_yolo_holes.onnx`, `greige_16.onnx`,
+`greige_holes_20261229.onnx`, `greige_img7289_50.onnx`, `greige_yolo_13.onnx`,
+and `pinhole_camera.onnx` there. Git ignores the checkpoints and exports.
 
 ```bash
 pip install -r requirements.txt
@@ -24,8 +35,7 @@ Use a virtual environment for this: `requirements.txt` needs Pillow 13 or newer 
 versions have known security holes), and some packages, such as Streamlit 1.58, need an
 older one. With the project's `.venv` on Windows, run `.venv\Scripts\python.exe app.py`.
 
-Opens `http://localhost:8000/`. `app.py` serves `static/` at the root, which is the same
-layout a static host sees, so local and deployed behave identically.
+Opens `http://localhost:8000/`. `app.py` serves the page and the alarm photo history.
 
 Useful flags:
 
@@ -127,9 +137,23 @@ Captures export to CSV with the full probability vector per row, for auditing.
 
 ### Experimental greige scores
 
-The 13 additional rows below the six live classes now run from a separate
-16-class MobileNetV3 checkpoint (`experiments/greige_15_afid_continued/model.pt`).
-`tools/export_greige_onnx.py` exports it to `static/greige_16.onnx`, and
+The experimental section below the six live classes shows all 15 greige defects
+and clean fabric. Use the selector under **All classes → Experimental model**
+to try **Greige · IMG_7289 (50 per defect)** on a camera frame or an open image.
+The [SQA report](experiments/greige_15_img7289_50_preserve/SQA.md) documents
+duplicate test images, the corrected comparison and browser regression checks.
+Both models scored 120/125 on the remaining archive subset. Eight defect
+types lack real test photos.
+**Greige · Hole retraining (Dec 29)** is the default on a fresh page load.
+**Greige · Original** loads the original checkpoint's export, `static/greige_16.onnx`.
+The [December hole retraining report](experiments/holes_2026-12-29/README.md)
+covers the current main and greige models, the dataset, and held-out results.
+
+Enable **Pinhole review** in the inspection controls to scan for small fabric
+openings on live video or an open image. A dashed box marks the candidate for
+operator review. See the [pinhole training and camera results](experiments/pinhole_camera/README.md).
+
+The IMG_7289 export is `static/greige_img7289_50.onnx`, and
 `static/greige-worker.js` scores camera frames in a worker. These percentages
 are probabilities among the experimental model's 16 labels; they are not
 directly comparable with the six scores above them. The six-class model still
@@ -145,7 +169,8 @@ in `static/greige-worker.js` and the worker URL in `static/app.js`.
 
 `fabric_model.pt` is a MobileNetV3-small, fine-tuned from ImageNet weights on six classes,
 `['defect_free', 'hole', 'horizontal', 'lines', 'stain', 'verticle']` (order is fixed).
-The current version, v2, was also trained on synthetic images. These scores use only real
+Version 3 fine-tunes the Hole score with December photos, video frames, and synthetic
+controls. The historical v2 results below use only real
 images, and the split keeps crops from one source photo together. **There was some overlap:**
 26 clean AFID photos in the scored sets (18 validation, 8 test) were also in the pool used for
 synthetic training backgrounds, so the `defect_free` scores may be too high. Scores that depend
@@ -357,7 +382,7 @@ at once; extra ones get a `503` and can be retried.
 static/index.html        page
 static/styles.css        design tokens and layout
 static/app.js            camera, inference, readout, capture log
-static/fabric_model.onnx the deployed model (v2, 6.1 MB)
+static/fabric_model.onnx the local browser model (v3, 6.1 MB)
 static/yolo-worker.js    finds defect boxes in the background
 static/fabric_yolo.onnx  the YOLO model for defect boxes (10 MB)
 yolo/                    YOLO dataset, training and local test page

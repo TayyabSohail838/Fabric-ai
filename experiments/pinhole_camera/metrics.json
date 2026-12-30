@@ -1,0 +1,641 @@
+{
+  "threshold": 0.96,
+  "epoch": 7,
+  "onnx_max_abs_logit_error": 2.6226043701171875e-06,
+  "training_counts": {
+    "train": 5760,
+    "val": 576,
+    "test": 480
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.2501486539840698,
+      "cut": 0.96,
+      "best_epoch": 1
+    },
+    {
+      "epoch": 2,
+      "loss": 1.3611106872558594,
+      "cut": 0.9,
+      "best_epoch": 2
+    },
+    {
+      "epoch": 3,
+      "loss": 1.1988266706466675,
+      "cut": 0.92,
+      "best_epoch": 3
+    },
+    {
+      "epoch": 4,
+      "loss": 0.9978522658348083,
+      "cut": 0.92,
+      "best_epoch": 3
+    },
+    {
+      "epoch": 5,
+      "loss": 1.1788685321807861,
+      "cut": 0.96,
+      "best_epoch": 5
+    },
+    {
+      "epoch": 6,
+      "loss": 1.0628451108932495,
+      "cut": 0.96,
+      "best_epoch": 5
+    },
+    {
+      "epoch": 7,
+      "loss": 1.0359874963760376,
+      "cut": 0.96,
+      "best_epoch": 7
+    },
+    {
+      "epoch": 8,
+      "loss": 1.1220744848251343,
+      "cut": 0.96,
+      "best_epoch": 7
+    }
+  ],
+  "validation": {
+    "summary": {
+      "holes": 5,
+      "localized": 3,
+      "misplaced": 0,
+      "controls": 5,
+      "false_holes": 5
+    },
+    "predictions": [
+      {
+        "source": "IMG_7780",
+        "view": "full",
+        "x": 0.5694444444444444,
+        "y": 0.2890625,
+        "score": 1.0,
+        "localized": true,
+        "ms": 205.72
+      },
+      {
+        "source": "IMG_7780",
+        "view": "control",
+        "x": 0.29448818897637796,
+        "y": 0.8740157480314961,
+        "score": 0.9985931515693665,
+        "localized": false,
+        "ms": 128.73
+      },
+      {
+        "source": "IMG_7781",
+        "view": "full",
+        "x": 0.7760416666666666,
+        "y": 0.22395833333333334,
+        "score": 0.9561248421669006,
+        "localized": false,
+        "ms": 187.0
+      },
+      {
+        "source": "IMG_7781",
+        "view": "control",
+        "x": 0.4078740157480315,
+        "y": 0.7165354330708661,
+        "score": 0.9998811483383179,
+        "localized": false,
+        "ms": 122.41
+      },
+      {
+        "source": "IMG_7782",
+        "view": "full",
+        "x": 0.3767361111111111,
+        "y": 0.4479166666666667,
+        "score": 0.9352645874023438,
+        "localized": false,
+        "ms": 169.57
+      },
+      {
+        "source": "IMG_7782",
+        "view": "control",
+        "x": 0.4251968503937008,
+        "y": 0.31968503937007875,
+        "score": 0.9998630285263062,
+        "localized": false,
+        "ms": 108.87
+      },
+      {
+        "source": "IMG_7783",
+        "view": "full",
+        "x": 0.4965277777777778,
+        "y": 0.5924479166666666,
+        "score": 0.9982243180274963,
+        "localized": true,
+        "ms": 167.28
+      },
+      {
+        "source": "IMG_7783",
+        "view": "control",
+        "x": 0.9007874015748032,
+        "y": 0.7070866141732284,
+        "score": 0.9998602867126465,
+        "localized": false,
+        "ms": 120.33
+      },
+      {
+        "source": "IMG_7784",
+        "view": "full",
+        "x": 0.6961805555555556,
+        "y": 0.5703125,
+        "score": 0.9991766810417175,
+        "localized": true,
+        "ms": 159.19
+      },
+      {
+        "source": "IMG_7784",
+        "view": "control",
+        "x": 0.5858267716535434,
+        "y": 0.24251968503937008,
+        "score": 0.9996107220649719,
+        "localized": false,
+        "ms": 122.5
+      }
+    ]
+  },
+  "test": {
+    "summary": {
+      "holes": 17,
+      "localized": 13,
+      "misplaced": 4,
+      "controls": 17,
+      "false_holes": 3
+    },
+    "predictions": [
+      {
+        "source": "IMG_7787",
+        "view": "full",
+        "x": 0.4270833333333333,
+        "y": 0.6796875,
+        "score": 0.9778637290000916,
+        "localized": true,
+        "ms": 128.11
+      },
+      {
+        "source": "IMG_7787",
+        "view": "control",
+        "x": 0.6456692913385826,
+        "y": 0.06771653543307087,
+        "score": 0.9996790885925293,
+        "localized": false,
+        "ms": 115.19
+      },
+      {
+        "source": "IMG_7788",
+        "view": "full",
+        "x": 0.8836805555555556,
+        "y": 0.5234375,
+        "score": 0.9726212024688721,
+        "localized": true,
+        "ms": 126.99
+      },
+      {
+        "source": "IMG_7788",
+        "view": "control",
+        "x": 0.14015748031496064,
+        "y": 0.9322834645669291,
+        "score": 0.9976206421852112,
+        "localized": false,
+        "ms": 122.27
+      },
+      {
+        "source": "IMG_7789",
+        "view": "full",
+        "x": 0.7361111111111112,
+        "y": 0.010416666666666666,
+        "score": 0.9885868430137634,
+        "localized": false,
+        "ms": 125.43
+      },
+      {
+        "source": "IMG_7789",
+        "view": "control",
+        "x": 0.29763779527559053,
+        "y": 0.07244094488188976,
+        "score": 0.954600989818573,
+        "localized": false,
+        "ms": 115.45
+      },
+      {
+        "source": "IMG_7790",
+        "view": "full",
+        "x": 0.9704861111111112,
+        "y": 0.9518229166666666,
+        "score": 0.9866979718208313,
+        "localized": true,
+        "ms": 132.18
+      },
+      {
+        "source": "IMG_7790",
+        "view": "control",
+        "x": 0.5118110236220472,
+        "y": 0.7291338582677165,
+        "score": 0.9995678067207336,
+        "localized": false,
+        "ms": 109.4
+      },
+      {
+        "source": "IMG_7791_02",
+        "view": "full",
+        "x": 0.5439814814814815,
+        "y": 0.64453125,
+        "score": 0.9983207583427429,
+        "localized": true,
+        "ms": 103.42
+      },
+      {
+        "source": "IMG_7791_02",
+        "view": "control",
+        "x": 0.1390728476821192,
+        "y": 0.4304635761589404,
+        "score": 0.5465347170829773,
+        "localized": false,
+        "ms": 9.18
+      },
+      {
+        "source": "IMG_7791_03",
+        "view": "full",
+        "x": 0.6481481481481481,
+        "y": 0.5651041666666666,
+        "score": 0.9966089725494385,
+        "localized": true,
+        "ms": 105.58
+      },
+      {
+        "source": "IMG_7791_03",
+        "view": "control",
+        "x": 0.4768211920529801,
+        "y": 0.06622516556291391,
+        "score": 0.7350538969039917,
+        "localized": false,
+        "ms": 7.85
+      },
+      {
+        "source": "IMG_7791_06",
+        "view": "full",
+        "x": 0.09027777777777778,
+        "y": 0.6692708333333334,
+        "score": 0.9906111359596252,
+        "localized": true,
+        "ms": 100.82
+      },
+      {
+        "source": "IMG_7791_06",
+        "view": "control",
+        "x": 0.7880794701986755,
+        "y": 0.39072847682119205,
+        "score": 0.9284644722938538,
+        "localized": false,
+        "ms": 8.46
+      },
+      {
+        "source": "IMG_7791_10",
+        "view": "full",
+        "x": 0.4375,
+        "y": 0.7135416666666666,
+        "score": 0.9959812164306641,
+        "localized": true,
+        "ms": 96.9
+      },
+      {
+        "source": "IMG_7791_10",
+        "view": "control",
+        "x": 0.36423841059602646,
+        "y": 0.5960264900662252,
+        "score": 0.7605187892913818,
+        "localized": false,
+        "ms": 6.94
+      },
+      {
+        "source": "IMG_7791_11",
+        "view": "full",
+        "x": 0.06481481481481481,
+        "y": 0.23828125,
+        "score": 0.9612558484077454,
+        "localized": false,
+        "ms": 95.81
+      },
+      {
+        "source": "IMG_7791_11",
+        "view": "control",
+        "x": 0.17880794701986755,
+        "y": 0.5562913907284768,
+        "score": 0.7370297908782959,
+        "localized": false,
+        "ms": 6.95
+      },
+      {
+        "source": "IMG_7791_13",
+        "view": "full",
+        "x": 0.037037037037037035,
+        "y": 0.4947916666666667,
+        "score": 0.9998921155929565,
+        "localized": true,
+        "ms": 112.48
+      },
+      {
+        "source": "IMG_7791_13",
+        "view": "control",
+        "x": 0.48344370860927155,
+        "y": 0.23841059602649006,
+        "score": 0.5533415675163269,
+        "localized": false,
+        "ms": 6.74
+      },
+      {
+        "source": "IMG_7792_01",
+        "view": "full",
+        "x": 0.07175925925925926,
+        "y": 0.6614583333333334,
+        "score": 0.9994131326675415,
+        "localized": true,
+        "ms": 111.39
+      },
+      {
+        "source": "IMG_7792_01",
+        "view": "control",
+        "x": 0.1986754966887417,
+        "y": 0.17880794701986755,
+        "score": 0.6771048307418823,
+        "localized": false,
+        "ms": 7.65
+      },
+      {
+        "source": "IMG_7792_02",
+        "view": "full",
+        "x": 0.17592592592592593,
+        "y": 0.5234375,
+        "score": 0.9888577461242676,
+        "localized": true,
+        "ms": 96.57
+      },
+      {
+        "source": "IMG_7792_02",
+        "view": "control",
+        "x": 0.7350993377483444,
+        "y": 0.40397350993377484,
+        "score": 0.37399762868881226,
+        "localized": false,
+        "ms": 7.02
+      },
+      {
+        "source": "IMG_7792_04",
+        "view": "full",
+        "x": 0.7291666666666666,
+        "y": 0.96484375,
+        "score": 0.9933339953422546,
+        "localized": false,
+        "ms": 110.91
+      },
+      {
+        "source": "IMG_7792_04",
+        "view": "control",
+        "x": 0.271523178807947,
+        "y": 0.9205298013245033,
+        "score": 0.0768820121884346,
+        "localized": false,
+        "ms": 7.11
+      },
+      {
+        "source": "IMG_7792_05",
+        "view": "full",
+        "x": 0.5231481481481481,
+        "y": 0.8606770833333334,
+        "score": 0.9985150694847107,
+        "localized": true,
+        "ms": 100.12
+      },
+      {
+        "source": "IMG_7792_05",
+        "view": "control",
+        "x": 0.8145695364238411,
+        "y": 0.4370860927152318,
+        "score": 0.2612897753715515,
+        "localized": false,
+        "ms": 9.47
+      },
+      {
+        "source": "IMG_7792_06",
+        "view": "full",
+        "x": 0.5277777777777778,
+        "y": 0.6770833333333334,
+        "score": 0.9998284578323364,
+        "localized": true,
+        "ms": 148.99
+      },
+      {
+        "source": "IMG_7792_06",
+        "view": "control",
+        "x": 0.5827814569536424,
+        "y": 0.3708609271523179,
+        "score": 0.4270709455013275,
+        "localized": false,
+        "ms": 34.75
+      },
+      {
+        "source": "IMG_7792_08",
+        "view": "full",
+        "x": 0.5208333333333334,
+        "y": 0.13541666666666666,
+        "score": 0.999734103679657,
+        "localized": false,
+        "ms": 366.43
+      },
+      {
+        "source": "IMG_7792_08",
+        "view": "control",
+        "x": 0.24503311258278146,
+        "y": 0.6490066225165563,
+        "score": 0.8345693349838257,
+        "localized": false,
+        "ms": 42.66
+      },
+      {
+        "source": "IMG_7792_09",
+        "view": "full",
+        "x": 0.6527777777777778,
+        "y": 0.19140625,
+        "score": 0.9999501705169678,
+        "localized": true,
+        "ms": 234.2
+      },
+      {
+        "source": "IMG_7792_09",
+        "view": "control",
+        "x": 0.10596026490066225,
+        "y": 0.9337748344370861,
+        "score": 0.6610780358314514,
+        "localized": false,
+        "ms": 7.3
+      }
+    ]
+  },
+  "audit": {
+    "summary": {
+      "holes": 6,
+      "localized": 5,
+      "misplaced": 1,
+      "controls": 6,
+      "false_holes": 1
+    },
+    "predictions": [
+      {
+        "source": "IMG_7791_04",
+        "view": "full",
+        "x": 0.5972222222222222,
+        "y": 0.48828125,
+        "score": 0.9915592074394226,
+        "localized": true,
+        "ms": 108.67
+      },
+      {
+        "source": "IMG_7791_04",
+        "view": "control",
+        "x": 0.695364238410596,
+        "y": 0.11920529801324503,
+        "score": 0.45012611150741577,
+        "localized": false,
+        "ms": 9.42
+      },
+      {
+        "source": "IMG_7791_05",
+        "view": "full",
+        "x": 0.3472222222222222,
+        "y": 0.8385416666666666,
+        "score": 0.9827136993408203,
+        "localized": true,
+        "ms": 100.37
+      },
+      {
+        "source": "IMG_7791_05",
+        "view": "control",
+        "x": 0.7086092715231788,
+        "y": 0.152317880794702,
+        "score": 0.5918159484863281,
+        "localized": false,
+        "ms": 7.28
+      },
+      {
+        "source": "IMG_7791_12",
+        "view": "full",
+        "x": 0.6388888888888888,
+        "y": 0.4401041666666667,
+        "score": 0.998197615146637,
+        "localized": true,
+        "ms": 92.7
+      },
+      {
+        "source": "IMG_7791_12",
+        "view": "control",
+        "x": 0.40397350993377484,
+        "y": 0.7814569536423841,
+        "score": 0.6081246733665466,
+        "localized": false,
+        "ms": 9.85
+      },
+      {
+        "source": "IMG_7792_03",
+        "view": "full",
+        "x": 0.6365740740740741,
+        "y": 0.8645833333333334,
+        "score": 0.9997063279151917,
+        "localized": true,
+        "ms": 96.96
+      },
+      {
+        "source": "IMG_7792_03",
+        "view": "control",
+        "x": 0.5894039735099338,
+        "y": 0.23178807947019867,
+        "score": 0.3184243440628052,
+        "localized": false,
+        "ms": 8.92
+      },
+      {
+        "source": "IMG_7792_07",
+        "view": "full",
+        "x": 0.27546296296296297,
+        "y": 0.74609375,
+        "score": 0.9999938011169434,
+        "localized": true,
+        "ms": 100.75
+      },
+      {
+        "source": "IMG_7792_07",
+        "view": "control",
+        "x": 0.9006622516556292,
+        "y": 0.16556291390728478,
+        "score": 0.9886598587036133,
+        "localized": false,
+        "ms": 7.54
+      },
+      {
+        "source": "IMG_7792_10",
+        "view": "full",
+        "x": 0.46064814814814814,
+        "y": 0.6158854166666666,
+        "score": 0.9603803157806396,
+        "localized": false,
+        "ms": 109.67
+      },
+      {
+        "source": "IMG_7792_10",
+        "view": "control",
+        "x": 0.6490066225165563,
+        "y": 0.4304635761589404,
+        "score": 0.11413375288248062,
+        "localized": false,
+        "ms": 9.83
+      }
+    ]
+  },
+  "synthetic_test": {
+    "neutral": {
+      "holes": 40,
+      "localized": 24,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    },
+    "warm": {
+      "holes": 40,
+      "localized": 16,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    },
+    "cool": {
+      "holes": 40,
+      "localized": 22,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    },
+    "low_light": {
+      "holes": 40,
+      "localized": 15,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    },
+    "side_light": {
+      "holes": 40,
+      "localized": 19,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    },
+    "bright": {
+      "holes": 40,
+      "localized": 21,
+      "misplaced": 0,
+      "controls": 40,
+      "false_holes": 0
+    }
+  }
+}

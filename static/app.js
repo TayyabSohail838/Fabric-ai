@@ -28,6 +28,7 @@
   const optTta = $("opt-tta");
   const optFull = $("opt-full");
   const optBoxes = $("opt-boxes");
+  const optPinhole = $("opt-pinhole");
   const boxLayer = $("box-layer");
   const extraBoxLayer = $("greige-box-layer");
   const optThreshold = $("opt-threshold");
@@ -55,6 +56,8 @@
   const holdField = $("stop-hold-field");
   const holdList = $("stop-hold-list");
   const btnStopTest = $("btn-stop-test");
+  const stopClassOptions = $("stop-class-options");
+  const btnStopSelectAll = $("btn-stop-select-all");
 
   // Raw class order is fixed by training - must match app.py.
   const CLASSES = [
@@ -77,7 +80,25 @@
     "snag", "neps", "float", "thin_place", "crease_mark",
   ];
   const CLEAN = 0;
+  const defectLabel = name => name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+  const mainAlarmClasses = CLASSES.map(c => c.clean ? null : c.name);
+  // The main model already handles Hole and Weft bar.
+  const extraAlarmClasses = GREIGE_CLASSES.map(name => ADDITIONAL_CLASSES.includes(name) ? name : null);
   CLASSES.forEach((c) => optTruth.add(new Option(c.label, c.name)));
+  const alarmClassInputs = [
+    ...CLASSES.filter(c => !c.clean),
+    ...ADDITIONAL_CLASSES.map(name => ({ name, label: defectLabel(name) })),
+  ].map(({ name, label }) => {
+    const option = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = name;
+    input.checked = true;
+    option.append(input, label);
+    stopClassOptions.append(option);
+    return input;
+  });
+  const alarmClassNames = new Set();
   const MODEL_NAME = "mobilenet-v3"; // stamped on cloud rows; keep in step with the masthead
   const SIDE = 224;
   const PIXELS = SIDE * SIDE;
@@ -94,6 +115,7 @@
   let stream = null;
   let imageUrl = null;
   let imageGeneration = 0;
+  let imageScan = 0;
   let currentDeviceId = null;
   let lostDeviceId = null; // set while waiting for a disconnected camera
   let cameraStarting = false;
@@ -104,10 +126,11 @@
   let busy = false;
   let smoothed = null;
   let timer = null;
-  let alarm = null;        // { test, pct } while the alarm is on
+  let alarm = null;        // active test or defect alarm
   let alarmTimer = null;
-  let aboveSince = null;   // when the score went above the auto-stop limit
-  let aboveCount = 0;
+  const mainWatch = { since: null, count: 0, score: undefined };
+  const extraWatch = { since: null, count: 0, score: undefined };
+  let alarmWatchVersion = 0;
   let roundTrips = [];
   const shots = [];
   let unsaved = 0; // captures not fully saved online since the last Clear
@@ -132,7 +155,7 @@
 
     const open = (ep) =>
       // vercel.json caches the model as immutable for a year, so bump ?v= whenever it is replaced.
-      ort.InferenceSession.create("fabric_model.onnx?v=2", {
+      ort.InferenceSession.create("fabric_model.onnx?v=3", {
         executionProviders: [ep],
         graphOptimizationLevel: "all",
       });
@@ -212,13 +235,24 @@
       li.id = "bar-" + i;
       barsEl.appendChild(li);
     });
-    ADDITIONAL_CLASSES.forEach((name, index) => {
+    const picker = document.createElement("li");
+    picker.className = "bar--unscored-start";
+    picker.innerHTML = '<select id="greige-model" aria-label="Experimental greige model">' +
+      '<option value="holes">Greige · Hole retraining (Dec 29)</option>' +
+      '<option value="original">Greige · Original</option>' +
+      '<option value="img7289">Greige · IMG_7289 (50 per defect)</option></select>';
+    barsEl.appendChild(picker);
+    $("greige-model").addEventListener("change", greige.start);
+    GREIGE_CLASSES.forEach(name => {
       const li = document.createElement("li");
-      li.className = "bar bar--unscored" + (index === 0 ? " bar--unscored-start" : "");
+      li.className = "bar bar--unscored";
       li.innerHTML = '<span class="bar__name"></span><span class="bar__val">Loading</span>' +
         '<span class="bar__track"><span class="bar__fill"></span></span>';
-      li.querySelector(".bar__name").textContent = name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
-      li.title = "Experimental greige score; does not affect the main verdict or auto-stop";
+      li.querySelector(".bar__name").textContent = name === "defect_free" ? "Clean" : defectLabel(name);
+      li.dataset.clean = name === "defect_free" ? "1" : "0";
+      li.title = ADDITIONAL_CLASSES.includes(name)
+        ? "Experimental greige score used for this Auto-stop class"
+        : "Experimental greige score";
       li.id = "greige-" + name;
       barsEl.appendChild(li);
     });
@@ -239,10 +273,20 @@
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIDE;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const alarmFrame = document.createElement("canvas");
+    const alarmCtx = alarmFrame.getContext("2d");
     let worker = null, ready = false, busy = false, id = 0;
+    let alarmReading = null;
+    let alarmStatus = "Additional alarm classes are waiting for the greige model.";
+
+    function showAlarmStatus() {
+      const note = $("stop-extra-status");
+      note.hidden = !alarmStatus || !ADDITIONAL_CLASSES.some(name => alarmClassNames.has(name));
+      note.textContent = alarmStatus;
+    }
 
     function status(value) {
-      ADDITIONAL_CLASSES.forEach(name => {
+      GREIGE_CLASSES.forEach(name => {
         const row = $("greige-" + name);
         row.querySelector(".bar__val").textContent = value;
         row.querySelector(".bar__fill").style.width = "0%";
@@ -253,37 +297,73 @@
       if (worker) worker.terminate();
       worker = null; ready = false; busy = false;
       status("Unavailable");
+      resetWatch(extraWatch);
+      alarmStatus = "Additional alarm classes are unavailable because the greige model failed to load or run.";
+      showAlarmStatus();
+      showStop();
       $("greige-status").textContent = "Experimental scores unavailable. Main inspection still works.";
     }
     function start() {
+      if (worker) worker.terminate();
+      worker = null;
+      ready = busy = false;
+      id++;
+      resetWatch(extraWatch);
+      alarmStatus = "Additional alarm classes are waiting for the greige model.";
+      showAlarmStatus();
+      showStop();
+      status("Loading");
+      $("greige-status").textContent = "Loading experimental model…";
+      const variant = $("greige-model").value;
       try {
-        worker = new Worker("greige-worker.js?v=1");
-        worker.onerror = event => fail(event.message || "worker error");
+        const active = new Worker("greige-worker.js?v=3&model=" + variant);
+        worker = active;
+        worker.onerror = event => {
+          if (worker === active) fail(event.message || "worker error");
+        };
         worker.onmessage = ({ data }) => {
+          if (worker !== active) return;
           if (data.failed || data.error) return fail(data.failed || data.error);
           if (data.ready) {
             ready = true;
             status("Waiting");
-            $("greige-status").textContent = "Experimental model ready; scores update during live scanning or capture.";
+            alarmStatus = "";
+            showAlarmStatus();
+            $("greige-status").textContent = "Experimental model ready. It scores the additional Auto-stop classes.";
             if (imageUrl) watch();
             return;
           }
-          if (data.id !== id) { busy = false; return; }
+          if (data.id !== id) {
+            busy = false;
+            if (imageUrl) watch();
+            return;
+          }
           busy = false;
-          ADDITIONAL_CLASSES.forEach(name => {
+          GREIGE_CLASSES.forEach((name, index) => {
             const row = $("greige-" + name);
-            const p = data.probs[GREIGE_CLASSES.indexOf(name)];
+            const p = data.probs[index];
             row.querySelector(".bar__val").textContent = (p * 100).toFixed(1) + "%";
             row.querySelector(".bar__fill").style.width = (p * 100).toFixed(1) + "%";
           });
+          if (live && alarmReading?.version === alarmWatchVersion) {
+            watchScore(data.probs, alarmReading.at, extraAlarmClasses, extraWatch, alarmFrame);
+          }
         };
       } catch (error) { fail(error); }
     }
-    function watch() {
+    function watch(at) {
       if (!ready || busy || !sourceReady()) return;
       const { src } = geometry();
       if (!src) return;
-      ctx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
+      alarmReading = null;
+      let image = picture();
+      if (at !== undefined && stopOn.checked && ADDITIONAL_CLASSES.some(name => alarmClassNames.has(name))) {
+        if (keepFrame(alarmFrame, alarmCtx)) {
+          image = alarmFrame;
+          alarmReading = { at, version: alarmWatchVersion };
+        }
+      }
+      ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
       const pixels = ctx.getImageData(0, 0, SIDE, SIDE).data;
       busy = true;
       try { worker.postMessage({ id: ++id, pixels }, [pixels.buffer]); }
@@ -291,9 +371,11 @@
     }
     function reset() {
       id++;
+      alarmReading = null;
+      resetWatch(extraWatch);
       status(!worker ? "Unavailable" : ready ? "Waiting" : "Loading");
     }
-    return { start, watch, reset };
+    return { start, watch, reset, showAlarmStatus };
   })();
 
   /* ── Verdict ────────────────────────────────────────────────── */
@@ -408,6 +490,18 @@
     const vw = showingHeld() ? held.width : imageUrl ? openedImage.naturalWidth : feed.videoWidth;
     const vh = showingHeld() ? held.height : imageUrl ? openedImage.naturalHeight : feed.videoHeight;
 
+    // Display the full file with object-fit: contain. Keep letterboxing out
+    // of classifier inputs, detector coordinates and the visible reticle.
+    if (imageUrl && !showingHeld() && vw && vh && W && H) {
+      const scale = Math.min(W / vw, H / vh);
+      const side = Math.round(Math.min(vw, vh) * APERTURE_FRACTION);
+      const sw = optFull.checked ? vw : side, sh = optFull.checked ? vh : side;
+      const w = sw * scale, h = sh * scale;
+      return {
+        box: { left: (W - w) / 2, top: (H - h) / 2, w, h },
+        src: { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh },
+      };
+    }
     let box;
     if (optFull.checked) {
       box = { left: 0, top: 0, w: W, h: H };
@@ -443,11 +537,118 @@
   // After a disconnect the <video> keeps its last frame, so check the track.
   const cameraLive = () => !!stream && stream.getVideoTracks()[0]?.readyState === "live";
 
-  async function scan({ tta, grid }) {
+  const pinholes = (() => {
+    const layer = $("pinhole-layer"), status = $("pinhole-status");
+    const videoCanvas = document.createElement("canvas");
+    const videoCtx = videoCanvas.getContext("2d");
+    let worker = null, ready = false, busy = false, revision = 0, lastRun = -Infinity;
+    let staleTimer = null, polling = null, completedRevision = -1;
+
+    function resetMarker() {
+      layer.replaceChildren();
+      const message = ready ? "Pinhole review ready." : "Loading pinhole review…";
+      if (status.textContent !== message) status.textContent = message;
+    }
+
+    function clear() {
+      revision++;
+      clearTimeout(staleTimer);
+      resetMarker();
+    }
+
+    function fail(error) {
+      console.warn("[pinhole review]", error);
+      worker?.terminate();
+      worker = null;
+      ready = busy = false;
+      clearInterval(polling);
+      clear();
+      status.textContent = "Pinhole review unavailable. Toggle it to retry.";
+    }
+
+    async function watch() {
+      if (!optPinhole.checked || !ready || busy || !sourceReady() || (!imageUrl && !live)) return;
+      if (imageUrl && (completedRevision === revision || openedImage.src !== imageUrl)) return;
+      if (!imageUrl && (feed.readyState < 2 || performance.now() - lastRun < 900)) return;
+      const { src } = geometry();
+      if (!src) return;
+      const active = worker, id = revision;
+      const left = Math.round(src.sx), top = Math.round(src.sy);
+      const width = Math.max(1, Math.round(src.sx + src.sw) - left);
+      const height = Math.max(1, Math.round(src.sy + src.sh) - top);
+      busy = true;
+      lastRun = performance.now();
+      try {
+        let bitmap;
+        if (imageUrl) {
+          bitmap = await createImageBitmap(openedImage, left, top, width, height);
+        } else {
+          if (videoCanvas.width !== width) videoCanvas.width = width;
+          if (videoCanvas.height !== height) videoCanvas.height = height;
+          videoCtx.drawImage(feed, left, top, width, height, 0, 0, width, height);
+          bitmap = await createImageBitmap(videoCanvas);
+        }
+        if (active !== worker || id !== revision) {
+          bitmap.close();
+          if (active === worker) { busy = false; watch(); }
+          return;
+        }
+        try { active.postMessage({ id, bitmap }, [bitmap]); }
+        catch (error) { bitmap.close(); throw error; }
+      } catch (error) {
+        if (active === worker) fail(error);
+      }
+    }
+
+    function change() {
+      status.hidden = !optPinhole.checked;
+      clear();
+      if (!optPinhole.checked) {
+        worker?.terminate();
+        worker = null;
+        ready = busy = false;
+        clearInterval(polling);
+        return;
+      }
+      try {
+        const active = worker = new Worker("pinhole-worker.js?v=1");
+        active.onerror = event => { if (active === worker) fail(event.message); };
+        active.onmessage = ({ data }) => {
+          if (active !== worker) return;
+          if (data.error) return fail(data.error);
+          if (data.ready) {
+            ready = true;
+            clear();
+            polling = setInterval(watch, 200);
+            watch();
+            return;
+          }
+          busy = false;
+          if (data.id !== revision) { watch(); return; }
+          completedRevision = revision;
+          layer.replaceChildren();
+          clearTimeout(staleTimer);
+          const message = data.found ? "Possible pinhole. Check the marked spot." : "No pinhole candidate found.";
+          if (status.textContent !== message) status.textContent = message;
+          if (!data.found) return;
+          const marker = document.createElement("div");
+          marker.className = "box";
+          marker.style.cssText = "width:20px;height:20px;border-style:dashed;transform:translate(-50%,-50%)";
+          marker.style.left = (data.found.x * 100) + "%";
+          marker.style.top = (data.found.y * 100) + "%";
+          layer.append(marker);
+          if (!imageUrl) staleTimer = setTimeout(resetMarker, 2500);
+        };
+      } catch (error) { fail(error); }
+    }
+
+    return { watch, clear, change };
+  })();
+
+  async function scan({ tta, grid, image = picture() }) {
     const { src } = geometry();
     if (!src || !session || !sourceReady()) return null;
     const source = imageUrl || stream;
-    const image = picture();
 
     const started = performance.now();
     const views = 1 + (tta ? 2 : 0) + (grid ? 9 : 0);
@@ -592,11 +793,11 @@
       } finally { busy = false; }
     }
     async function hold() {
-      if (!showingHeld()) return;
+      if (!showingHeld() && !imageUrl) return;
       clear();
       const mine = view;
-      const found = await detect(held, geometry().src);
-      if (found && mine === view && showingHeld()) paint(targetLayer, found, true);
+      const found = await detect(picture(), geometry().src);
+      if (found && mine === view && (showingHeld() || imageUrl)) paint(targetLayer, found, true);
     }
     function refresh() { clear(); hold(); }
     function change() {
@@ -616,7 +817,7 @@
     }
     return { boot, change, clear, detect, hold, paint, refresh, watch };
   }
-  const boxes = createBoxDetector(boxLayer, "yolo-worker.js?v=1", CLASSES.slice(1).map(c => c.label));
+  const boxes = createBoxDetector(boxLayer, "yolo-worker.js?v=3", CLASSES.slice(1).map(c => c.label));
   const extraBoxes = createBoxDetector(
     extraBoxLayer, "greige-yolo-worker.js?v=1",
     ADDITIONAL_CLASSES.map(name => name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase())), true
@@ -636,11 +837,11 @@
     busy = true;
     const started = performance.now();
     try {
-      if (stopOn.checked) keepFrame(); // the same frame scan() is about to read
+      const alarmImage = stopOn.checked && keepFrame() ? held : undefined;
       boxes.watch().catch(error => console.warn("[boxes]", error));
       extraBoxes.watch().catch(error => console.warn("[greige boxes]", error));
-      greige.watch();
-      const out = await scan({ tta: optTta.checked, grid: optGrid.checked });
+      greige.watch(started);
+      const out = await scan({ tta: optTta.checked, grid: optGrid.checked, image: alarmImage });
       if (!out) { resetWatch(); return schedule(200); }
       if (!live) return; // stopped meanwhile: this result is out of date
       smoothed = smoothed
@@ -650,7 +851,7 @@
       paintTiles(out.tiles);
       $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
       trackRate(performance.now() - started);
-      watchScore(smoothed, started);
+      watchScore(smoothed, started, mainAlarmClasses, mainWatch);
     } catch (err) {
       stopLive();
       showNote("Inference failed: " + err.message, true);
@@ -690,6 +891,7 @@
     $("tally-fps").textContent = "—";
     boxes.clear();
     extraBoxes.clear();
+    pinholes.clear();
     resetWatch();
     showStop();
   }
@@ -787,42 +989,63 @@
     return { unlock, start, stop, audible: () => !!ctx && ctx.state === "running" };
   })();
 
-  function keepFrame() {
+  function keepFrame(canvas = held, context = heldCtx) {
     if (!feed.videoWidth) return;
-    if (held.width !== feed.videoWidth || held.height !== feed.videoHeight) {
-      held.width = feed.videoWidth;
-      held.height = feed.videoHeight;
+    if (canvas.width !== feed.videoWidth || canvas.height !== feed.videoHeight) {
+      canvas.width = feed.videoWidth;
+      canvas.height = feed.videoHeight;
     }
-    heldCtx.drawImage(feed, 0, 0);
+    context.drawImage(feed, 0, 0);
+    return true;
   }
 
-  function resetWatch() {
-    aboveSince = null;
-    aboveCount = 0;
+  function resetWatch(watch) {
+    if (watch) {
+      watch.since = null;
+      watch.count = 0;
+      watch.score = undefined;
+    } else {
+      alarmWatchVersion++;
+      resetWatch(mainWatch);
+      resetWatch(extraWatch);
+    }
   }
 
   // The limit is compared with this same whole number, so the alarm can't say
   // "stopped at 50%" when the limit is 50%.
   const wholePercent = (score) => Math.round(score * 100);
 
-  function watchScore(probs, at) {
-    const score = 1 - probs[CLEAN];
-    if (!stopOn.checked || wholePercent(score) <= Number(stopLimit.value)) {
-      resetWatch();
+  function watchScore(probs, at, classes, watch, frame) {
+    const worst = worstDefect(probs);
+    const score = classes.reduce((sum, name, index) =>
+      alarmClassNames.has(name) ? sum + probs[index] : sum, 0);
+    const name = classes[worst];
+    if (!stopOn.checked || !alarmClassNames.has(name) || wholePercent(score) <= Number(stopLimit.value)) {
+      resetWatch(watch);
     } else {
-      if (aboveSince === null) aboveSince = at;
-      aboveCount += 1;
-      if (aboveCount >= STOP_MIN_READINGS && at - aboveSince >= Number(stopHold.value)) {
-        const label = CLASSES[worstDefect(probs)].label;
+      if (watch.since === null) watch.since = at;
+      watch.count += 1;
+      if (watch.count >= STOP_MIN_READINGS && at - watch.since >= Number(stopHold.value)) {
+        if (frame) {
+          held.width = frame.width;
+          held.height = frame.height;
+          heldCtx.drawImage(frame, 0, 0);
+        }
+        const label = CLASSES.find(c => c.name === name)?.label ?? defectLabel(name);
         stopLive();
         raiseAlarm(label, score);
         return;
       }
     }
-    showStop(score);
+    watch.score = score;
+    showStop();
   }
 
-  function showStop(score) {
+  function showStop() {
+    const watching = [mainWatch, extraWatch];
+    const above = watching.filter(watch => watch.since !== null);
+    const scores = (above.length ? above : watching).map(watch => watch.score).filter(score => score !== undefined);
+    const score = scores.length ? Math.max(...scores) : undefined;
     const limit = stopLimit.value + "%";
     const pct = score === undefined ? null : wholePercent(score) + "%";
     $("stop-value").textContent = limit;
@@ -840,12 +1063,12 @@
     if (!stopOn.checked) {
       state = "off";
       text = "Off. Scanning won't stop by itself, and the alarm won't sound.";
-    } else if (live && aboveSince !== null) {
+    } else if (live && above.length) {
       state = "above";
-      text = `Above ${limit}. Defect score is ${pct || "being checked"}.`;
+      text = `Above ${limit}. Selected defect score is ${pct}.`;
     } else if (live) {
       state = "watching";
-      text = pct ? `Watching. Defect score is ${pct}.` : "Watching.";
+      text = pct ? `Watching. Selected defect score is ${pct}.` : "Watching.";
     }
     stopPanel.dataset.state = state;
     $("stop-status").textContent = text;
@@ -854,7 +1077,7 @@
 
   function showSound() {
     const base = alarm.test ? "This is a test. It stops by itself."
-      : `Defect score ${alarm.pct}. Check the cloth, then clear the alarm. To save this frame, capture it first.`;
+      : `Defect score ${alarm.pct}. Check the cloth, then clear the alarm. ${alarm.photoStatus}`;
     $("signal-body").textContent = siren.audible() ? base
       : base + " The alarm sound is blocked: click anywhere on the page to turn it on.";
   }
@@ -862,7 +1085,7 @@
   function raiseAlarm(label, score, test = false) {
     clearTimeout(alarmTimer);
     const pct = test ? null : wholePercent(score) + "%";
-    alarm = { test, pct };
+    alarm = { test, pct, photoStatus: "Saving photo…" };
     siren.start(test ? "Alarm test." : `Defect found. ${label}. Check the cloth.`);
 
     signal.hidden = false;
@@ -882,6 +1105,7 @@
       $("stop-fill").style.width = pct;
       boxes.hold();
       extraBoxes.hold();
+      recordAlarmPhoto(label, wholePercent(score), alarm);
     }
     showStop();
     // Give the browser a moment to allow the sound before saying it's blocked.
@@ -991,15 +1215,32 @@
     }
   }
 
+  function updateAlarmClasses() {
+    alarmClassNames.clear();
+    alarmClassInputs.filter(input => input.checked).forEach(input => alarmClassNames.add(input.value));
+    alarmClassInputs.forEach(input => {
+      input.disabled = input.checked && alarmClassNames.size === 1;
+    });
+    btnStopSelectAll.disabled = alarmClassNames.size === alarmClassInputs.length;
+    greige.showAlarmStatus();
+  }
+
   function loadStopSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem("fabric.autoStop")) || {};
       stopOn.checked = saved.on !== false;
       if (Number.isInteger(saved.limit) && saved.limit >= 1 && saved.limit <= 99) stopLimit.value = saved.limit;
       if ([...stopHold.options].some((o) => o.value === saved.hold)) stopHold.value = saved.hold;
+      const classes = Array.isArray(saved.classes) ? saved.classes : [];
+      const legacyAll = saved.classSelectionVersion !== 2 && mainAlarmClasses
+        .filter(Boolean).every(name => classes.includes(name));
+      if (!legacyAll && alarmClassInputs.some(input => classes.includes(input.value))) {
+        alarmClassInputs.forEach(input => { input.checked = classes.includes(input.value); });
+      }
     } catch {
       stopOn.checked = true; // storage blocked or damaged: use the defaults
     }
+    updateAlarmClasses();
   }
 
   function changeStopSettings() {
@@ -1010,6 +1251,8 @@
     try {
       localStorage.setItem("fabric.autoStop", JSON.stringify({
         on: stopOn.checked, limit: Number(stopLimit.value), hold: stopHold.value,
+        classes: alarmClassInputs.filter(input => input.checked).map(input => input.value),
+        classSelectionVersion: 2,
       }));
     } catch {
       /* storage blocked: settings last until the page is reloaded */
@@ -1164,6 +1407,127 @@
   })();
 
   /* ── Capture ────────────────────────────────────────────────── */
+
+  const alarmHistory = $("alarm-history");
+  const alarmHistoryStatus = $("alarm-history-status");
+  const alarmHistoryMore = $("alarm-history-more");
+  const alarmPhotoIds = new Set();
+  let nextAlarmPage = null;
+
+  function alarmPhotoCard(photo, first = false) {
+    const card = document.createElement("li");
+    card.className = "shot shot--alarm";
+    card.dataset.verdict = "defect";
+    const link = document.createElement("a");
+    link.target = "_blank";
+    link.rel = "noopener";
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.alt = `View alarm photo: ${photo.defect}`;
+    link.append(img);
+    const meta = document.createElement("div");
+    meta.className = "shot__meta";
+    const name = document.createElement("div");
+    name.className = "shot__class";
+    name.textContent = photo.defect;
+    const time = document.createElement("time");
+    time.className = "shot__sub";
+    time.dateTime = photo.captured_at;
+    time.textContent = new Date(photo.captured_at).toLocaleString([], {
+      dateStyle: "medium", timeStyle: "short",
+    });
+    meta.append(name, time);
+    card.append(link, meta);
+    alarmPhotoIds.add(photo.id);
+    if (first) alarmHistory.prepend(card);
+    else alarmHistory.append(card);
+    return { img, link, meta };
+  }
+
+  const alarmPhotoUrl = id => `/api/alarm-captures/${id}`;
+
+  async function loadAlarmHistory() {
+    alarmHistoryMore.disabled = true;
+    try {
+      const suffix = nextAlarmPage === null ? "" : `?before=${nextAlarmPage}`;
+      const response = await fetch("/api/alarm-captures" + suffix, { cache: "no-store" });
+      if (!response.ok) throw Error(`Alarm history: ${response.status}`);
+      const { photos, next } = await response.json();
+      for (const photo of photos) {
+        if (alarmPhotoIds.has(photo.id)) continue;
+        const { img, link } = alarmPhotoCard(photo);
+        img.src = link.href = alarmPhotoUrl(photo.id);
+      }
+      nextAlarmPage = next;
+      alarmHistoryStatus.textContent = alarmPhotoIds.size ? "" : "Alarm photos will appear here.";
+      alarmHistoryMore.hidden = next === null;
+      alarmHistoryMore.textContent = "Load older photos";
+    } catch (error) {
+      console.warn("[alarm photos]", error);
+      alarmHistoryStatus.textContent = "Could not load alarm photos from the inspection station.";
+      alarmHistoryMore.hidden = false;
+      alarmHistoryMore.textContent = "Retry loading photos";
+    } finally {
+      alarmHistoryMore.disabled = false;
+    }
+  }
+
+  async function recordAlarmPhoto(defect, score, currentAlarm) {
+    const setStatus = text => {
+      currentAlarm.photoStatus = text;
+      if (alarm === currentAlarm) showSound();
+    };
+    const captured_at = new Date().toISOString();
+    try {
+      const blob = await new Promise(resolve => held.toBlob(resolve, "image/jpeg", 0.9));
+      if (!blob) throw Error("Could not encode the alarm frame.");
+
+      const id = crypto.randomUUID();
+      const { img, link, meta } = alarmPhotoCard({ id, captured_at, defect }, true);
+      const preview = URL.createObjectURL(blob);
+      img.src = link.href = preview;
+      const status = document.createElement("span");
+      status.className = "shot__sub";
+      status.setAttribute("role", "status");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "btn btn--quiet shot__retry";
+      retry.textContent = "Retry save";
+      meta.append(status, retry);
+
+      const upload = async () => {
+        status.textContent = "Saving…";
+        retry.hidden = true;
+        const query = new URLSearchParams({ at: captured_at, defect, score });
+        const url = alarmPhotoUrl(id);
+        try {
+          const response = await fetch(`${url}?${query}`, {
+            method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob,
+          });
+          if (!response.ok) throw Error(`Alarm photo save: ${response.status}`);
+          img.src = link.href = url;
+          URL.revokeObjectURL(preview);
+          status.remove();
+          retry.remove();
+          alarmHistoryStatus.textContent = "";
+          setStatus("Photo saved in Captures.");
+        } catch (error) {
+          console.warn("[alarm photos]", error);
+          status.textContent = "Photo not saved";
+          retry.hidden = false;
+          setStatus("Photo not saved. Open Captures to retry.");
+        }
+      };
+      retry.addEventListener("click", upload);
+      await upload();
+    } catch (error) {
+      console.warn("[alarm photos]", error);
+      alarmHistoryStatus.textContent = "Could not take the latest alarm photo.";
+      setStatus("Could not take the alarm photo.");
+    }
+  }
+
+  alarmHistoryMore.addEventListener("click", loadAlarmHistory);
 
   async function capture() {
     // The button is off while a capture runs. Space has to respect that too.
@@ -1348,6 +1712,7 @@
   function resetReadout(eyebrow) {
     boxes.clear();
     extraBoxes.clear();
+    pinholes.clear();
     greige.reset();
     verdict.dataset.state = "idle";
     aperture.dataset.state = "idle";
@@ -1411,6 +1776,32 @@
     }
   }
 
+  async function inspectOpenImage() {
+    if (!imageUrl || openedImage.src !== imageUrl || showingHeld()) return;
+    const revision = ++imageScan;
+    const current = () => revision === imageScan && imageUrl === openedImage.src;
+    btnCapture.disabled = true;
+    smoothed = null;
+    resetReadout("Image opened");
+    placeAperture();
+    try {
+      greige.watch();
+      boxes.refresh();
+      extraBoxes.refresh();
+      pinholes.watch();
+      const out = await scan({ tta: true, grid: optGrid.checked });
+      if (!out || !current()) return;
+      smoothed = out.probs.slice();
+      render(out.probs);
+      paintTiles(out.tiles);
+      $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
+    } catch (err) {
+      if (current()) showNote("Image inspection failed: " + err.message, true);
+    } finally {
+      if (current()) btnCapture.disabled = !session;
+    }
+  }
+
   async function openImage(file) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -1433,27 +1824,13 @@
       openedImage.hidden = false;
       btnUseCamera.hidden = false;
       btnLive.disabled = true;
-      btnCapture.disabled = true;
       freeze.hidden = true;
-      resetReadout("Image opened");
-      placeAperture();
       showNote(`${file.name} opened. The image is inspected locally in this browser.`);
       if (oldUrl) URL.revokeObjectURL(oldUrl);
-      greige.watch();
-      const { src } = geometry();
-      boxes.detect(openedImage, src).then(found => { if (imageUrl === nextUrl && found) boxes.paint(boxLayer, found, true); });
-      extraBoxes.detect(openedImage, src).then(found => { if (imageUrl === nextUrl && found) extraBoxes.paint(extraBoxLayer, found, true); });
-      const out = await scan({ tta: true, grid: optGrid.checked });
-      if (out && imageUrl === nextUrl) {
-        smoothed = out.probs.slice();
-        render(out.probs);
-        paintTiles(out.tiles);
-        $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
-      }
+      await inspectOpenImage();
     } catch (err) {
       showNote("Could not open image: " + err.message, true);
     } finally {
-      if (imageUrl === nextUrl) btnCapture.disabled = !session;
       if (imageUrl !== nextUrl) URL.revokeObjectURL(nextUrl);
     }
   }
@@ -1544,6 +1921,7 @@
 
   optGrid.addEventListener("change", () => {
     tileGrid.hidden = !optGrid.checked;
+    if (imageUrl) inspectOpenImage();
     if (!optGrid.checked) {
       [...tileGrid.children].forEach((c) => {
         c.style.backgroundColor = "transparent";
@@ -1551,13 +1929,29 @@
       });
     }
   });
-  optFull.addEventListener("change", () => { placeAperture(); smoothed = null; resetWatch(); });
+  optFull.addEventListener("change", () => {
+    placeAperture();
+    pinholes.clear();
+    smoothed = null;
+    resetWatch();
+    if (imageUrl) inspectOpenImage();
+  });
   optBoxes.addEventListener("change", boxes.change);
   optBoxes.addEventListener("change", extraBoxes.change);
+  optPinhole.addEventListener("change", pinholes.change);
 
   stopOn.addEventListener("change", changeStopSettings);
   stopLimit.addEventListener("input", changeStopSettings);
   stopHold.addEventListener("change", changeStopSettings);
+  function changeAlarmClasses() {
+    updateAlarmClasses();
+    changeStopSettings();
+  }
+  stopClassOptions.addEventListener("change", changeAlarmClasses);
+  btnStopSelectAll.addEventListener("click", () => {
+    alarmClassInputs.forEach(input => { input.checked = true; });
+    changeAlarmClasses();
+  });
   buildHoldList();
   holdField.addEventListener("click", () => (holdList.hidden ? openHold() : closeHold()));
   holdField.addEventListener("keydown", holdKey);
@@ -1573,7 +1967,11 @@
     if (smoothed) render(smoothed);
   });
 
-  window.addEventListener("resize", placeAperture);
+  window.addEventListener("resize", () => {
+    placeAperture();
+    pinholes.clear();
+    if (imageUrl) pinholes.watch();
+  });
   feed.addEventListener("loadedmetadata", placeAperture);
 
   document.addEventListener("keydown", (e) => {
@@ -1639,6 +2037,7 @@
     $("cloud-note").hidden = !cloud.enabled;
     loadStopSettings();
     showStop();
+    loadAlarmHistory();
 
     showNote("Loading the model… (26 MB, cached after the first visit)");
     try {

@@ -1,0 +1,2379 @@
+{
+  "labels": [
+    "defect_free",
+    "hole",
+    "horizontal",
+    "lines",
+    "stain",
+    "verticle"
+  ],
+  "base_weights": "experiments/holes_2026-12-29/baseline_main/model.pt",
+  "training_count": 1492,
+  "archive_replay": 734,
+  "new_training_views": {
+    "detail": 27,
+    "wide": 81,
+    "control": 40,
+    "full": 10,
+    "synthetic": 600
+  },
+  "epoch": 12,
+  "validation_guard": true,
+  "baseline": {
+    "archive_val": {
+      "total": 472,
+      "correct": 422,
+      "hole_count": 60,
+      "hole_correct": 42,
+      "false_holes": 4,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 235,
+          "lines": 3,
+          "stain": 12
+        },
+        "hole": {
+          "hole": 42,
+          "horizontal": 9,
+          "lines": 8,
+          "verticle": 1
+        },
+        "horizontal": {
+          "hole": 2,
+          "horizontal": 10,
+          "lines": 2,
+          "verticle": 1
+        },
+        "lines": {
+          "hole": 2,
+          "horizontal": 1,
+          "lines": 34,
+          "verticle": 5
+        },
+        "stain": {
+          "defect_free": 2,
+          "stain": 93
+        },
+        "verticle": {
+          "lines": 2,
+          "verticle": 8
+        }
+      }
+    },
+    "new_val_roi": {
+      "total": 23,
+      "correct": 17,
+      "hole_count": 18,
+      "hole_correct": 12,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 5
+        },
+        "hole": {
+          "hole": 12,
+          "horizontal": 2,
+          "stain": 4
+        }
+      }
+    },
+    "new_val_full": {
+      "total": 5,
+      "correct": 0,
+      "hole_count": 5,
+      "hole_correct": 0,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "stain": 5
+        }
+      }
+    },
+    "archive_test": {
+      "total": 222,
+      "correct": 198,
+      "hole_count": 79,
+      "hole_correct": 74,
+      "false_holes": 2,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 80,
+          "lines": 1,
+          "stain": 2
+        },
+        "hole": {
+          "hole": 74,
+          "horizontal": 3,
+          "lines": 1,
+          "verticle": 1
+        },
+        "horizontal": {
+          "hole": 1,
+          "horizontal": 2,
+          "lines": 1,
+          "verticle": 1
+        },
+        "lines": {
+          "horizontal": 4,
+          "lines": 11,
+          "verticle": 2
+        },
+        "stain": {
+          "defect_free": 1,
+          "horizontal": 1,
+          "stain": 31
+        },
+        "verticle": {
+          "hole": 1,
+          "horizontal": 1,
+          "lines": 3
+        }
+      }
+    },
+    "new_test_roi": {
+      "total": 67,
+      "correct": 42,
+      "hole_count": 50,
+      "hole_correct": 25,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 17
+        },
+        "hole": {
+          "defect_free": 2,
+          "hole": 25,
+          "horizontal": 2,
+          "stain": 21
+        }
+      }
+    },
+    "new_test_full": {
+      "total": 17,
+      "correct": 7,
+      "hole_count": 17,
+      "hole_correct": 7,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 4,
+          "hole": 7,
+          "stain": 6
+        }
+      }
+    }
+  },
+  "candidate": {
+    "archive_val": {
+      "total": 472,
+      "correct": 424,
+      "hole_count": 60,
+      "hole_correct": 43,
+      "false_holes": 3,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 235,
+          "lines": 3,
+          "stain": 12
+        },
+        "hole": {
+          "hole": 43,
+          "horizontal": 9,
+          "lines": 7,
+          "verticle": 1
+        },
+        "horizontal": {
+          "hole": 2,
+          "horizontal": 10,
+          "lines": 2,
+          "verticle": 1
+        },
+        "lines": {
+          "hole": 1,
+          "horizontal": 1,
+          "lines": 35,
+          "verticle": 5
+        },
+        "stain": {
+          "defect_free": 2,
+          "stain": 93
+        },
+        "verticle": {
+          "lines": 2,
+          "verticle": 8
+        }
+      }
+    },
+    "new_val_roi": {
+      "total": 23,
+      "correct": 23,
+      "hole_count": 18,
+      "hole_correct": 18,
+      "false_holes": 0,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 5
+        },
+        "hole": {
+          "hole": 18
+        }
+      }
+    },
+    "new_val_full": {
+      "total": 5,
+      "correct": 5,
+      "hole_count": 5,
+      "hole_correct": 5,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "hole": 5
+        }
+      }
+    },
+    "archive_test": {
+      "total": 222,
+      "correct": 199,
+      "hole_count": 79,
+      "hole_correct": 75,
+      "false_holes": 2,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 80,
+          "lines": 1,
+          "stain": 2
+        },
+        "hole": {
+          "hole": 75,
+          "horizontal": 2,
+          "lines": 1,
+          "verticle": 1
+        },
+        "horizontal": {
+          "hole": 1,
+          "horizontal": 2,
+          "lines": 1,
+          "verticle": 1
+        },
+        "lines": {
+          "horizontal": 4,
+          "lines": 11,
+          "verticle": 2
+        },
+        "stain": {
+          "defect_free": 1,
+          "horizontal": 1,
+          "stain": 31
+        },
+        "verticle": {
+          "hole": 1,
+          "horizontal": 1,
+          "lines": 3
+        }
+      }
+    },
+    "new_test_roi": {
+      "total": 67,
+      "correct": 65,
+      "hole_count": 50,
+      "hole_correct": 49,
+      "false_holes": 1,
+      "by_label": {
+        "defect_free": {
+          "defect_free": 16,
+          "hole": 1
+        },
+        "hole": {
+          "defect_free": 1,
+          "hole": 49
+        }
+      }
+    },
+    "new_test_full": {
+      "total": 17,
+      "correct": 16,
+      "hole_count": 17,
+      "hole_correct": 16,
+      "false_holes": 0,
+      "by_label": {
+        "hole": {
+          "defect_free": 1,
+          "hole": 16
+        }
+      }
+    }
+  },
+  "history": [
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 426,
+        "hole_count": 60,
+        "hole_correct": 53,
+        "false_holes": 11,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 53,
+            "lines": 6,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 7,
+            "horizontal": 5,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 3,
+            "horizontal": 1,
+            "lines": 33,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "hole": 1,
+            "lines": 2,
+            "verticle": 7
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 44,
+        "false_holes": 5,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 44,
+            "horizontal": 9,
+            "lines": 6,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 3,
+            "horizontal": 9,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 44,
+        "false_holes": 6,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 44,
+            "horizontal": 8,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 4,
+            "horizontal": 8,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 44,
+        "false_holes": 6,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 44,
+            "horizontal": 8,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 4,
+            "horizontal": 8,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 5,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 3,
+            "horizontal": 9,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 3,
+            "horizontal": 9,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 3,
+            "horizontal": 9,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 424,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 424,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 3,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 1,
+            "horizontal": 1,
+            "lines": 35,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 421,
+        "hole_count": 60,
+        "hole_correct": 41,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 41,
+            "horizontal": 11,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 421,
+        "hole_count": 60,
+        "hole_correct": 41,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 41,
+            "horizontal": 11,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 423,
+        "hole_count": 60,
+        "hole_correct": 43,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 43,
+            "horizontal": 9,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 421,
+        "hole_count": 60,
+        "hole_correct": 41,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 41,
+            "horizontal": 11,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 421,
+        "hole_count": 60,
+        "hole_correct": 41,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 41,
+            "horizontal": 11,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    },
+    {
+      "archive_val": {
+        "total": 472,
+        "correct": 422,
+        "hole_count": 60,
+        "hole_correct": 42,
+        "false_holes": 4,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 235,
+            "lines": 3,
+            "stain": 12
+          },
+          "hole": {
+            "hole": 42,
+            "horizontal": 10,
+            "lines": 7,
+            "verticle": 1
+          },
+          "horizontal": {
+            "hole": 2,
+            "horizontal": 10,
+            "lines": 2,
+            "verticle": 1
+          },
+          "lines": {
+            "hole": 2,
+            "horizontal": 1,
+            "lines": 34,
+            "verticle": 5
+          },
+          "stain": {
+            "defect_free": 2,
+            "stain": 93
+          },
+          "verticle": {
+            "lines": 2,
+            "verticle": 8
+          }
+        }
+      },
+      "new_val_roi": {
+        "total": 23,
+        "correct": 23,
+        "hole_count": 18,
+        "hole_correct": 18,
+        "false_holes": 0,
+        "by_label": {
+          "defect_free": {
+            "defect_free": 5
+          },
+          "hole": {
+            "hole": 18
+          }
+        }
+      },
+      "new_val_full": {
+        "total": 5,
+        "correct": 5,
+        "hole_count": 5,
+        "hole_correct": 5,
+        "false_holes": 0,
+        "by_label": {
+          "hole": {
+            "hole": 5
+          }
+        }
+      }
+    }
+  ],
+  "onnx_max_abs_logit_error": 3.5762786865234375e-06
+}
