@@ -1,5 +1,6 @@
 /* Experimental greige classifier. The main verdict does not read these scores. */
 "use strict";
+importScripts("model-source.js?v=1");
 const SIDE = 224, PLANE = SIDE * SIDE;
 const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
@@ -14,7 +15,7 @@ const ready = (async () => {
   ort.env.wasm.numThreads = 1;
   const variant = new URL(self.location.href).searchParams.get("model");
   const model = MODELS.get(variant) ?? MODELS.get("original");
-  return ort.InferenceSession.create(model, {
+  return ort.InferenceSession.create(inspectionModels.source(model), {
     executionProviders: ["wasm"], graphOptimizationLevel: "all",
   });
 })();

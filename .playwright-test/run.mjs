@@ -20,7 +20,6 @@ await call('browser_navigate', { url: 'http://localhost:8000/' });
 try { await call('browser_wait_for', { text: 'Experimental model ready', time: 30 }); } catch (error) { console.log('Experimental model did not become ready within 30 seconds'); }
 await call('browser_snapshot', {});
 await call('browser_click', { target: 'label:has(#opt-grid)', element: 'Locate 3×3 option' });
-await call('browser_click', { target: 'label:has(#opt-full)', element: 'Full frame option' });
 const state = await call('browser_evaluate', { function: '() => ({title: document.title, grid: document.querySelector("#opt-grid").checked, fullFrame: document.querySelector("#opt-full").checked, modelStatus: document.querySelector("#greige-status").textContent, cameraStatus: document.querySelector("#viewport-note").textContent, captures: document.querySelector("#tally-total").textContent})' });
 assert.match(state, /"grid": true/);
 assert.match(state, /"fullFrame": true/);

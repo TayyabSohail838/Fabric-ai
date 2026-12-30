@@ -5,6 +5,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const hosted = document.documentElement.hasAttribute("data-private-models");
 
   const feed = $("feed");
   const viewport = $("viewport");
@@ -154,8 +155,7 @@
       : 1;
 
     const open = (ep) =>
-      // vercel.json caches the model as immutable for a year, so bump ?v= whenever it is replaced.
-      ort.InferenceSession.create("fabric_model.onnx?v=3", {
+      ort.InferenceSession.create(inspectionModels.source("fabric_model.onnx?v=3"), {
         executionProviders: [ep],
         graphOptimizationLevel: "all",
       });
@@ -316,7 +316,7 @@
       $("greige-status").textContent = "Loading experimental model…";
       const variant = $("greige-model").value;
       try {
-        const active = new Worker("greige-worker.js?v=3&model=" + variant);
+        const active = inspectionModels.startWorker("greige-worker.js?v=4&model=" + variant);
         worker = active;
         worker.onerror = event => {
           if (worker === active) fail(event.message || "worker error");
@@ -537,113 +537,6 @@
   // After a disconnect the <video> keeps its last frame, so check the track.
   const cameraLive = () => !!stream && stream.getVideoTracks()[0]?.readyState === "live";
 
-  const pinholes = (() => {
-    const layer = $("pinhole-layer"), status = $("pinhole-status");
-    const videoCanvas = document.createElement("canvas");
-    const videoCtx = videoCanvas.getContext("2d");
-    let worker = null, ready = false, busy = false, revision = 0, lastRun = -Infinity;
-    let staleTimer = null, polling = null, completedRevision = -1;
-
-    function resetMarker() {
-      layer.replaceChildren();
-      const message = ready ? "Pinhole review ready." : "Loading pinhole review…";
-      if (status.textContent !== message) status.textContent = message;
-    }
-
-    function clear() {
-      revision++;
-      clearTimeout(staleTimer);
-      resetMarker();
-    }
-
-    function fail(error) {
-      console.warn("[pinhole review]", error);
-      worker?.terminate();
-      worker = null;
-      ready = busy = false;
-      clearInterval(polling);
-      clear();
-      status.textContent = "Pinhole review unavailable. Toggle it to retry.";
-    }
-
-    async function watch() {
-      if (!optPinhole.checked || !ready || busy || !sourceReady() || (!imageUrl && !live)) return;
-      if (imageUrl && (completedRevision === revision || openedImage.src !== imageUrl)) return;
-      if (!imageUrl && (feed.readyState < 2 || performance.now() - lastRun < 900)) return;
-      const { src } = geometry();
-      if (!src) return;
-      const active = worker, id = revision;
-      const left = Math.round(src.sx), top = Math.round(src.sy);
-      const width = Math.max(1, Math.round(src.sx + src.sw) - left);
-      const height = Math.max(1, Math.round(src.sy + src.sh) - top);
-      busy = true;
-      lastRun = performance.now();
-      try {
-        let bitmap;
-        if (imageUrl) {
-          bitmap = await createImageBitmap(openedImage, left, top, width, height);
-        } else {
-          if (videoCanvas.width !== width) videoCanvas.width = width;
-          if (videoCanvas.height !== height) videoCanvas.height = height;
-          videoCtx.drawImage(feed, left, top, width, height, 0, 0, width, height);
-          bitmap = await createImageBitmap(videoCanvas);
-        }
-        if (active !== worker || id !== revision) {
-          bitmap.close();
-          if (active === worker) { busy = false; watch(); }
-          return;
-        }
-        try { active.postMessage({ id, bitmap }, [bitmap]); }
-        catch (error) { bitmap.close(); throw error; }
-      } catch (error) {
-        if (active === worker) fail(error);
-      }
-    }
-
-    function change() {
-      status.hidden = !optPinhole.checked;
-      clear();
-      if (!optPinhole.checked) {
-        worker?.terminate();
-        worker = null;
-        ready = busy = false;
-        clearInterval(polling);
-        return;
-      }
-      try {
-        const active = worker = new Worker("pinhole-worker.js?v=1");
-        active.onerror = event => { if (active === worker) fail(event.message); };
-        active.onmessage = ({ data }) => {
-          if (active !== worker) return;
-          if (data.error) return fail(data.error);
-          if (data.ready) {
-            ready = true;
-            clear();
-            polling = setInterval(watch, 200);
-            watch();
-            return;
-          }
-          busy = false;
-          if (data.id !== revision) { watch(); return; }
-          completedRevision = revision;
-          layer.replaceChildren();
-          clearTimeout(staleTimer);
-          const message = data.found ? "Possible pinhole. Check the marked spot." : "No pinhole candidate found.";
-          if (status.textContent !== message) status.textContent = message;
-          if (!data.found) return;
-          const marker = document.createElement("div");
-          marker.className = "box";
-          marker.style.cssText = "width:20px;height:20px;border-style:dashed;transform:translate(-50%,-50%)";
-          marker.style.left = (data.found.x * 100) + "%";
-          marker.style.top = (data.found.y * 100) + "%";
-          layer.append(marker);
-          if (!imageUrl) staleTimer = setTimeout(resetMarker, 2500);
-        };
-      } catch (error) { fail(error); }
-    }
-
-    return { watch, clear, change };
-  })();
 
   async function scan({ tta, grid, image = picture() }) {
     const { src } = geometry();
@@ -700,33 +593,26 @@
     return { probs, tiles, ms: performance.now() - started };
   }
 
-  // Both YOLO detectors draw boxes independently of the verdict and class scores.
-  function createBoxDetector(targetLayer, workerUrl, names, experimental = false) {
-    const SIZE = 416;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIZE;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    let worker = null, ready = false, busy = false, id = 0, view = 0, lastRun = 0;
-    let staleTimer = null;
+  // Both detectors receive the same pixels, including when a live frame changes mid-scan.
+  function createBoxDetector(workerUrl, names, experimental = false, pinhole = false) {
+    let worker = null, id = 0;
     const waiting = new Map();
-    function clear() {
-      view++;
-      clearTimeout(staleTimer);
-      targetLayer.replaceChildren();
-    }
     function fail(error) {
       console.warn(experimental ? "[greige boxes] Off:" : "[boxes] Off:", error);
       if (worker) worker.terminate();
-      worker = null; ready = false; busy = false;
+      worker = null;
       waiting.forEach(resolve => resolve(null));
       waiting.clear();
-      clear();
-      if (experimental) $("greige-boxes-status").textContent = "Extra defect boxes unavailable.";
+
+      if (pinhole) $("pinhole-status").textContent = "Pinhole review unavailable. Toggle it to retry.";
+      else if (experimental) $("greige-boxes-status").textContent = "Extra defect boxes unavailable.";
     }
     function paint(layer, found, named) {
-      layer.replaceChildren(...found.map(({ cls, conf, box: [x0, y0, x1, y1] }) => {
+      layer.dataset.count = String(found.length);
+      layer.replaceChildren(...found.map(({ cls, conf, box: [x0, y0, x1, y1], pinhole }) => {
         const el = document.createElement("div");
         el.className = experimental ? "box box--experimental" : "box";
+        if (pinhole) el.style.borderStyle = "dashed";
         el.style.left = x0 * 100 + "%";
         el.style.top = y0 * 100 + "%";
         el.style.width = (x1 - x0) * 100 + "%";
@@ -744,14 +630,12 @@
     function start() {
       if (worker) return;
       try {
-        worker = new Worker(workerUrl);
+        worker = inspectionModels.startWorker(workerUrl);
         worker.onerror = event => fail(event.message || "worker error");
         worker.onmessage = ({ data }) => {
           if (data.failed || data.error) return fail(data.failed || data.error);
           if (data.ready) {
-            ready = true;
             if (experimental) $("greige-boxes-status").textContent = "Blue boxes show extra defects (experimental).";
-            hold();
             return;
           }
           if (waiting.has(data.id)) {
@@ -761,67 +645,151 @@
         };
       } catch (error) { fail(error); }
     }
-    function detect(image, src) {
-      if (!optBoxes.checked || !ready || !src) return Promise.resolve(null);
-      const scale = Math.min(SIZE / src.sw, SIZE / src.sh);
-      const w = Math.max(1, Math.round(src.sw * scale));
-      const h = Math.max(1, Math.round(src.sh * scale));
-      const x = Math.floor((SIZE - w) / 2), y = Math.floor((SIZE - h) / 2);
-      ctx.fillStyle = "rgb(114,114,114)";
-      ctx.fillRect(0, 0, SIZE, SIZE);
-      ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, x, y, w, h);
-      const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data;
+
+    function detect(pixels, metadata) {
+      if (!worker) return Promise.resolve(null);
       const mine = ++id;
       return new Promise(resolve => {
         waiting.set(mine, resolve);
-        try { worker.postMessage({ id: mine, pixels, pad: { x, y, w, h } }, [pixels.buffer]); }
-        catch (error) { waiting.delete(mine); resolve(null); fail(error); }
+        try { worker.postMessage({ id: mine, pixels, ...metadata }, [pixels.buffer]); }
+        catch (error) { fail(error); }
       });
     }
-    async function watch() {
-      if (busy || (experimental && performance.now() - lastRun < 800)) return;
-      lastRun = performance.now();
-      const mine = view, started = performance.now();
-      busy = true;
-      try {
-        const found = await detect(feed, geometry().src);
-        if (!found || mine !== view || !live) return;
-        clearTimeout(staleTimer);
-        const left = 2500 - (performance.now() - started);
-        paint(targetLayer, left > 0 ? found : [], true);
-        if (left > 0) staleTimer = setTimeout(() => targetLayer.replaceChildren(), left);
-      } finally { busy = false; }
-    }
-    async function hold() {
-      if (!showingHeld() && !imageUrl) return;
-      clear();
-      const mine = view;
-      const found = await detect(picture(), geometry().src);
-      if (found && mine === view && (showingHeld() || imageUrl)) paint(targetLayer, found, true);
-    }
-    function refresh() { clear(); hold(); }
-    function change() {
-      if (!experimental) {
-        try { localStorage.setItem("fabric.boxes", optBoxes.checked ? "on" : "off"); } catch {}
+    return { start, detect, paint };
+  }
+  const boxes = createBoxDetector("yolo-worker.js?v=5", CLASSES.slice(1).map(c => c.label));
+  const extraBoxes = createBoxDetector("greige-yolo-worker.js?v=2", ADDITIONAL_CLASSES.map(defectLabel), true);
+  const pinholes = createBoxDetector("pinhole-worker.js?v=3", ["Pinhole"], false, true);
+
+  function resolveSpots(primary, extra, proposals) {
+    const pins = proposals?.filter(({box: [a,b,c,d]}) => !primary?.some(({cls,box: [x,y,u,v]}) =>
+      cls === 0 && (a+c)/2 >= x-.005 && (a+c)/2 <= u+.005 &&
+        (b+d)/2 >= y-.005 && (b+d)/2 <= v+.005));
+    if (pins) primary = (primary || []).concat(pins);
+    if (!primary || !extra) return { primary, extra, pins };
+    const holes = primary.filter(item => item.cls === 0);
+    const distinct = extra.filter(({cls, box: [a,b,c,d]}) => {
+      if (ADDITIONAL_CLASSES[cls] !== "neps") return true;
+      return !holes.some(({box: [x,y,u,v]}) => {
+        const overlap = Math.max(0,Math.min(c,u)-Math.max(a,x)) * Math.max(0,Math.min(d,v)-Math.max(b,y));
+        return overlap >= .5 * Math.min((c-a)*(d-b), (u-x)*(v-y));
+      });
+    });
+    return { primary, extra: distinct, pins };
+  }
+
+  const detectors = (() => {
+    const SIZE = 416;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const detail = document.createElement("canvas");
+    const detailCtx = detail.getContext("2d", { willReadFrequently: true });
+    const pinStatus = $("pinhole-status");
+    let view = 0, stillResult = null, busy = false, staleTimer = null;
+    function clear() {
+      view++;
+      stillResult = null;
+      clearTimeout(staleTimer);
+      for (const layer of [boxLayer, extraBoxLayer, $("pinhole-layer")]) {
+        layer.replaceChildren();
+        delete layer.dataset.count;
       }
-      if (experimental && !optBoxes.checked) $("greige-boxes-status").textContent = "Extra defect boxes paused.";
-      if (optBoxes.checked) start();
-      if (experimental && optBoxes.checked && ready) $("greige-boxes-status").textContent = "Blue boxes show extra defects (experimental).";
+      $("box-count").hidden = true;
+      pinStatus.textContent = "Pinhole review ready.";
+    }
+
+    function inspectSpots(image, src) {
+      if (!optPinhole.checked) return null;
+      // The box detector already sees every source pixel at this size.
+      if (optBoxes.checked && Math.max(src.sw,src.sh) <= SIZE) return [];
+      const ratio = Math.min(1,768/Math.max(src.sw,src.sh));
+      const width = Math.max(1,Math.round(src.sw*ratio));
+      const height = Math.max(1,Math.round(src.sh*ratio));
+      if (detail.width !== width) detail.width = width;
+      if (detail.height !== height) detail.height = height;
+      detailCtx.imageSmoothingQuality = "high";
+      detailCtx.drawImage(image,src.sx,src.sy,src.sw,src.sh,0,0,width,height);
+      return pinholes.detect(detailCtx.getImageData(0,0,width,height).data,{width,height});
+    }
+
+    function detect(image, src) {
+      if ((!optBoxes.checked && !optPinhole.checked) || !src) return Promise.resolve({});
+      if (image === openedImage && stillResult) return stillResult;
+      const spots = inspectSpots(image, src);
+      let primary, extra;
+      if (optBoxes.checked) {
+        const scale = Math.min(SIZE / src.sw, SIZE / src.sh);
+        const w = Math.max(1, Math.round(src.sw * scale));
+        const h = Math.max(1, Math.round(src.sh * scale));
+        const x = Math.floor((SIZE - w) / 2), y = Math.floor((SIZE - h) / 2);
+        ctx.fillStyle = "rgb(114,114,114)";
+        ctx.fillRect(0, 0, SIZE, SIZE);
+        ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, x, y, w, h);
+        const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data;
+        const pad = { x, y, w, h };
+        primary = boxes.detect(pixels.slice(), {pad});
+        extra = extraBoxes.detect(pixels, {pad});
+      }
+      const result = Promise.all([primary, extra, spots]).then(results => resolveSpots(...results));
+      if (image === openedImage) stillResult = result;
+      return result;
+    }
+
+    async function draw(image) {
+      const mine = view, started = performance.now();
+      const { primary, extra, pins } = await detect(image, geometry().src);
+      if (mine !== view) return;
+      const remaining = 2500 - (performance.now() - started);
+      if (image === feed && (!live || remaining <= 0)) return;
+      clearTimeout(staleTimer);
+      boxes.paint(boxLayer, primary?.filter(item => !item.pinhole) || [], true);
+      extraBoxes.paint(extraBoxLayer, extra || [], true);
+      pinholes.paint($("pinhole-layer"), pins || [], true);
+      if (optPinhole.checked) {
+        pinStatus.textContent = !pins ? "Pinhole review unavailable. Toggle it to retry." :
+          pins.length ? "Possible pinhole. Check the dashed marks." : "No pinhole candidate added.";
+      }
+      const count = primary?.filter(b => b.cls === 0).length;
+      const note = $("box-count");
+      note.hidden = !count;
+      note.textContent = count === 1 ? "1 hole marked" : count + " holes marked";
+      if (image === feed) staleTimer = setTimeout(clear, remaining);
+    }
+
+    async function watch() {
+      if (busy || (!optBoxes.checked && !optPinhole.checked)) return;
+      busy = true;
+      try { await draw(feed); }
+      finally { busy = false; }
+    }
+    function refresh() {
+      clear();
+      if ((optBoxes.checked || optPinhole.checked) && (showingHeld() || imageUrl)) {
+        draw(picture()).catch(error => console.warn("[boxes]", error));
+      }
+    }
+    function change() {
+      pinStatus.hidden = !optPinhole.checked;
+      if (optPinhole.checked) pinholes.start();
+      try { localStorage.setItem("fabric.boxes", optBoxes.checked ? "on" : "off"); } catch {}
+      try { localStorage.setItem("fabric.pinhole", optPinhole.checked ? "on" : "off"); } catch {}
+      if (optBoxes.checked) {
+        boxes.start();
+        extraBoxes.start();
+        $("greige-boxes-status").textContent = "Blue boxes show extra defects (experimental).";
+      } else {
+        $("greige-boxes-status").textContent = "Extra defect boxes paused.";
+      }
       refresh();
     }
     function boot() {
-      if (!experimental) {
-        try { optBoxes.checked = localStorage.getItem("fabric.boxes") !== "off"; } catch {}
-      }
-      if (optBoxes.checked) start();
+      try { optBoxes.checked = localStorage.getItem("fabric.boxes") !== "off"; } catch {}
+      try { optPinhole.checked = localStorage.getItem("fabric.pinhole") === "on"; } catch {}
+      change();
     }
-    return { boot, change, clear, detect, hold, paint, refresh, watch };
-  }
-  const boxes = createBoxDetector(boxLayer, "yolo-worker.js?v=3", CLASSES.slice(1).map(c => c.label));
-  const extraBoxes = createBoxDetector(
-    extraBoxLayer, "greige-yolo-worker.js?v=1",
-    ADDITIONAL_CLASSES.map(name => name.replaceAll("_", " ").replace(/^./, c => c.toUpperCase())), true
-  );
+    return { boot, change, clear, detect, refresh, watch };
+  })();
 
   function trackRate(ms) {
     roundTrips.push(ms);
@@ -838,8 +806,7 @@
     const started = performance.now();
     try {
       const alarmImage = stopOn.checked && keepFrame() ? held : undefined;
-      boxes.watch().catch(error => console.warn("[boxes]", error));
-      extraBoxes.watch().catch(error => console.warn("[greige boxes]", error));
+      detectors.watch().catch(error => console.warn("[boxes]", error));
       greige.watch(started);
       const out = await scan({ tta: optTta.checked, grid: optGrid.checked, image: alarmImage });
       if (!out) { resetWatch(); return schedule(200); }
@@ -889,9 +856,7 @@
     btnLiveText.textContent = "Scan live";
     if (aperture.dataset.state === "live") aperture.dataset.state = "idle";
     $("tally-fps").textContent = "—";
-    boxes.clear();
-    extraBoxes.clear();
-    pinholes.clear();
+    detectors.clear();
     resetWatch();
     showStop();
   }
@@ -1103,8 +1068,7 @@
       stopPanel.dataset.state = "alarm";
       $("stop-status").textContent = `Stopped at ${pct}. Closest match: ${label}.`;
       $("stop-fill").style.width = pct;
-      boxes.hold();
-      extraBoxes.hold();
+      detectors.refresh();
       recordAlarmPhoto(label, wholePercent(score), alarm);
     }
     showStop();
@@ -1122,8 +1086,7 @@
     signal.hidden = true;
     delete document.body.dataset.alarm;
     if (wasHeld) {
-      boxes.clear();
-      extraBoxes.clear();
+      detectors.clear();
       held.hidden = true;
       smoothed = null;
       btnLive.disabled = !cameraLive();
@@ -1447,6 +1410,10 @@
   const alarmPhotoUrl = id => `/api/alarm-captures/${id}`;
 
   async function loadAlarmHistory() {
+    if (hosted) {
+      alarmHistoryStatus.textContent = "Alarm photos stay in this tab until you reload or close it.";
+      return;
+    }
     alarmHistoryMore.disabled = true;
     try {
       const suffix = nextAlarmPage === null ? "" : `?before=${nextAlarmPage}`;
@@ -1486,6 +1453,10 @@
       const { img, link, meta } = alarmPhotoCard({ id, captured_at, defect }, true);
       const preview = URL.createObjectURL(blob);
       img.src = link.href = preview;
+      if (hosted) {
+        setStatus("Alarm photo available in this tab.");
+        return;
+      }
       const status = document.createElement("span");
       status.className = "shot__sub";
       status.setAttribute("role", "status");
@@ -1529,6 +1500,14 @@
 
   alarmHistoryMore.addEventListener("click", loadAlarmHistory);
 
+  function describeBoxes(found) {
+    const counts = new Map();
+    for (const { name } of found) counts.set(name, (counts.get(name) || 0) + 1);
+    return [...counts].map(([name, count]) =>
+      name === "hole" ? count + (count === 1 ? " hole" : " holes") : defectLabel(name) + " × " + count
+    ).join(" · ");
+  }
+
   async function capture() {
     // The button is off while a capture runs. Space has to respect that too.
     if (btnCapture.disabled || !sourceReady() || !session) return;
@@ -1540,8 +1519,7 @@
     const thumb = thumbCanvas.toDataURL("image/jpeg", 0.72);
     const blobPromise = new Promise((resolve) => thumbCanvas.toBlob(resolve, "image/jpeg", 0.85));
     greige.watch();
-    const boxPromise = boxes.detect(picture(), src);
-    const extraBoxPromise = extraBoxes.detect(picture(), src);
+    const boxPromise = detectors.detect(picture(), src);
     freeze.src = thumb;
     freeze.hidden = false;
     setTimeout(() => { if (live) freeze.hidden = true; }, 260);
@@ -1555,7 +1533,7 @@
         render(out.probs);
         paintTiles(out.tiles);
         $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
-        addShot(thumb, out.probs, blobPromise, truth, boxPromise, extraBoxPromise);
+        addShot(thumb, out.probs, blobPromise, truth, boxPromise);
       }
     } catch (err) {
       showNote("Capture failed: " + err.message, true);
@@ -1565,7 +1543,7 @@
     }
   }
 
-  function addShot(thumb, probs, blobPromise, truth, boxPromise, extraBoxPromise) {
+  function addShot(thumb, probs, blobPromise, truth, boxPromise) {
     const t = threshold();
     const result = judge(probs, t);
     // As on screen: anything short of a pass names its closest defect.
@@ -1588,19 +1566,28 @@
       `<img alt="Capture at ${at.toLocaleTimeString()}">` +
       `<div class="shot__meta"><div class="shot__class"></div><span class="shot__sub"></span><span class="shot__cloud" hidden></span></div>`;
     li.querySelector("img").src = thumb;
-    boxPromise.then(found => {
-      if (!found || !found.length) return;
-      const layer = document.createElement("div");
-      layer.className = "shot__boxes";
-      li.appendChild(layer);
-      boxes.paint(layer, found, false);
-    });
-    extraBoxPromise.then(found => {
-      if (!found || !found.length) return;
-      const layer = document.createElement("div");
-      layer.className = "shot__boxes";
-      li.appendChild(layer);
-      extraBoxes.paint(layer, found, false);
+    shot.boxesReady = boxPromise.then(({primary, extra}) => {
+      if (!primary && !extra) return;
+      shot.boxes = [];
+      shot.holeCount = primary?.filter(b => b.cls === 0).length;
+      function annotate(detector, detections, names) {
+        if (!detections?.length) return;
+        const layer = document.createElement("div");
+        layer.className = "shot__boxes";
+        li.appendChild(layer);
+        detector.paint(layer, detections, false);
+        for (const { cls, conf, box, pinhole } of detections) {
+          shot.boxes.push({ name: names[cls], confidence: conf, box, pinhole });
+        }
+      }
+      annotate(boxes, primary, mainAlarmClasses.slice(1));
+      annotate(extraBoxes, extra, ADDITIONAL_CLASSES);
+      if (shot.boxes.length) {
+        const summary = document.createElement("span");
+        summary.className = "shot__sub shot__counts";
+        summary.textContent = describeBoxes(shot.boxes);
+        li.querySelector(".shot__meta").appendChild(summary);
+      }
     });
     li.querySelector(".shot__class").textContent = label;
     const marked = truth && (result === "uncertain" || truth !== shown.name)
@@ -1645,13 +1632,17 @@
     $("tally-rate").textContent = decided ? ((defects / decided) * 100).toFixed(0) + "%" : "—";
   }
 
-  function exportCsv() {
-    const head = ["captured_at", "verdict", "class", "confidence", "true_class"].concat(CLASSES.map((c) => "p_" + c.name));
-    const rows = shots.slice().reverse().map((s) =>
-      [s.at, s.verdict, s.name, s.conf.toFixed(4), s.truth || ""]
-        .concat(s.probs.map((p) => p.toFixed(4)))
-        .join(",")
-    );
+  async function exportCsv() {
+    const captures = shots.slice().reverse();
+    await Promise.all(captures.map(s => s.boxesReady));
+    const head = ["captured_at", "verdict", "class", "confidence", "true_class",
+      ...CLASSES.map(c => "p_" + c.name), "hole_count", "detections"];
+    const rows = captures.map(s => {
+      const count = s.holeCount;
+      const detections = s.boxes ? '"' + JSON.stringify(s.boxes).replaceAll('"', '""') + '"' : "";
+      return [s.at, s.verdict, s.name, s.conf.toFixed(4), s.truth || "",
+        ...s.probs.map(p => p.toFixed(4)), count, detections].join(",");
+    });
     const blob = new Blob([[head.join(","), ...rows].join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1710,9 +1701,7 @@
 
   // Clear the readout. The last verdict is about cloth that's no longer in view.
   function resetReadout(eyebrow) {
-    boxes.clear();
-    extraBoxes.clear();
-    pinholes.clear();
+    detectors.clear();
     greige.reset();
     verdict.dataset.state = "idle";
     aperture.dataset.state = "idle";
@@ -1786,9 +1775,7 @@
     placeAperture();
     try {
       greige.watch();
-      boxes.refresh();
-      extraBoxes.refresh();
-      pinholes.watch();
+      detectors.refresh();
       const out = await scan({ tta: true, grid: optGrid.checked });
       if (!out || !current()) return;
       smoothed = out.probs.slice();
@@ -1854,8 +1841,7 @@
   async function openCamera(deviceId) {
     const resumeScan = live || currentDeviceId === null;
     stopLive();
-    boxes.refresh();
-    extraBoxes.refresh();
+    detectors.refresh();
     greige.reset();
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
@@ -1895,8 +1881,7 @@
     showNote(`Point the aperture at the cloth. ${size}Scanning starts automatically; Space captures, L pauses.`);
     noteTimer = setTimeout(hideNote, 4200);
     placeAperture();
-    boxes.refresh();
-    extraBoxes.refresh();
+    detectors.refresh();
     if (resumeScan) startLive();
     await listCameras();
   }
@@ -1931,14 +1916,13 @@
   });
   optFull.addEventListener("change", () => {
     placeAperture();
-    pinholes.clear();
+    detectors.clear();
     smoothed = null;
     resetWatch();
     if (imageUrl) inspectOpenImage();
   });
-  optBoxes.addEventListener("change", boxes.change);
-  optBoxes.addEventListener("change", extraBoxes.change);
-  optPinhole.addEventListener("change", pinholes.change);
+  optBoxes.addEventListener("change", detectors.change);
+  optPinhole.addEventListener("change", detectors.change);
 
   stopOn.addEventListener("change", changeStopSettings);
   stopLimit.addEventListener("input", changeStopSettings);
@@ -1969,8 +1953,7 @@
 
   window.addEventListener("resize", () => {
     placeAperture();
-    pinholes.clear();
-    if (imageUrl) pinholes.watch();
+    if (live) detectors.clear();
   });
   feed.addEventListener("loadedmetadata", placeAperture);
 
@@ -2039,7 +2022,8 @@
     showStop();
     loadAlarmHistory();
 
-    showNote("Loading the model… (26 MB, cached after the first visit)");
+    await inspectionModels.select();
+    showNote("Loading inspection models...");
     try {
       const loaded = await loadModel();
       session = loaded.session;
@@ -2061,8 +2045,7 @@
       $("alert").hidden = false;
     }
 
-    boxes.boot();
-    extraBoxes.boot();
+    detectors.boot();
     greige.start();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showNote("Camera unavailable here. Open an image to inspect it.", true);

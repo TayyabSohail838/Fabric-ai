@@ -10,7 +10,7 @@ manual capture sends its image, result, settings, time, any "Cloth is" label, an
 browser and session. The page says so above the capture log. Without Supabase, captures stay
 in the page.
 
-**Alarm photos are saved on the inspection station.** When Auto-stop triggers a defect
+**Alarm photos stay in the tab on Vercel.** On the local Python server, when Auto-stop triggers a defect
 alarm, the app saves the frozen frame to `data/alarm-captures.sqlite3`. Open the app at
 `http://localhost:8000/` and look under **Captures → Alarm photos** to review it in a later
 session. Click a thumbnail to open the full frame. This requires the local Python server.
@@ -24,7 +24,8 @@ Copy the trained `fabric_model.pt` to the project root and the ONNX exports to
 `static/` from your local model files. The app expects `fabric_model.onnx`,
 `fabric_yolo.onnx`, `fabric_yolo_holes.onnx`, `greige_16.onnx`,
 `greige_holes_20261229.onnx`, `greige_img7289_50.onnx`, `greige_yolo_13.onnx`,
-and `pinhole_camera.onnx` there. Git ignores the checkpoints and exports.
+`fabric_yolo_multi.onnx`, `spot_review.onnx`, `pinhole_camera.onnx` and
+`pinhole_peak.onnx` there. Git ignores the checkpoints and exports.
 
 ```bash
 pip install -r requirements.txt
@@ -69,8 +70,12 @@ then open the printed `https://<your-ip>:8000/` address and accept the certifica
 
 ## Deploy
 
-The site is static — `static/` is the whole deployment. On Vercel it is already configured
-by `vercel.json` (`outputDirectory: static`, no build step); push and it deploys.
+Vercel runs `node build.js` and publishes only the web assets in `dist/`.
+On the hosted page, click **Choose model files** and select all the `.onnx` files in
+your local `static/` folder together. They stay in that tab. Reloading asks you to select
+them again. The local Python app still loads the files directly.
+To test the public build with the local test fixtures, run
+`node .playwright-test/multi-holes.mjs --private --quick --pins` after building.
 
 **Do not let Vercel build `app.py`.** Vercel auto-detects FastAPI and will try to bundle it
 into a serverless function, which pulls in PyTorch and its CUDA wheels — about 5.3 GB against
@@ -93,7 +98,7 @@ Fly.io, Hugging Face Spaces) — not a serverless function platform.
 - **Defect boxes** — on by default. A second model (YOLO11n) draws a box around each defect it
   finds, with its type and confidence. The boxes are only a guide: see
   [Defect boxes (YOLO)](#defect-boxes-yolo).
-- **Full frame** — sends the whole visible frame instead of the centre aperture.
+- **Full frame** — on by default. Switch it off to inspect only the centre aperture.
 - **How sure the AI must be** — the score Defect or Clean must reach before the app gives
   that verdict. If neither does, it says "Not sure". At 50% or lower, it never says "Not sure".
 
@@ -150,8 +155,9 @@ The [December hole retraining report](experiments/holes_2026-12-29/README.md)
 covers the current main and greige models, the dataset, and held-out results.
 
 Enable **Pinhole review** in the inspection controls to scan for small fabric
-openings on live video or an open image. A dashed box marks the candidate for
-operator review. See the [pinhole training and camera results](experiments/pinhole_camera/README.md).
+openings on live video or an open image. Dashed boxes mark additional candidates
+at up to 768 pixels along the long edge. The local capture card and CSV include
+these candidates in the hole count. The CSV marks them with `pinhole: true`.
 
 The IMG_7289 export is `static/greige_img7289_50.onnx`, and
 `static/greige-worker.js` scores camera frames in a worker. These percentages
@@ -199,7 +205,11 @@ flat and striped test plates must exceed 0.15) and show a banner if it fails.
 
 ### Defect boxes (YOLO)
 
-The original five-class detector still runs from `static/fabric_yolo.onnx`.
+The original five-class detector runs from `static/fabric_yolo.onnx`.
+The local multi-hole detector adds openings from `static/fabric_yolo_multi.onnx`.
+An additional classifier checks each proposed opening against nearby texture
+and neps. Both YOLO passes use the same frame. When Hole and Neps overlap
+by at least half of the smaller box, the confirmed Hole box takes priority.
 A second, isolated detector in `static/greige_yolo_13.onnx` supplies blue boxes
 for the 13 additional greige defects. `static/greige-yolo-worker.js` runs it
 without changing the six-class verdict or Auto-stop. Both detectors use the
@@ -214,10 +224,11 @@ starts from the original trained YOLO backbone, changes the detection head to
 13 classes, trains on CPU, scores real holdouts, and exports ONNX. The
 original five-class weights and dataset are not overwritten.
 
-`static/fabric_yolo.onnx` (10 MB) runs in `static/yolo-worker.js`, apart from the page. It
-doesn't change the verdict, Auto-stop, session totals, CSV or saved captures. If either YOLO
-model cannot load, the other detector and the rest of the app keep working. The detectors
-and the classifier can disagree.
+Each manual capture has one row in the local CSV. The `hole_count` field counts
+marked openings, and `detections` contains the class, score and normalized
+left, top, right and bottom coordinates for each box. The frame classifier
+provides the verdict, alarm signal and session totals. See the
+[multi-hole evaluation](experiments/multi_holes/SQA.md).
 
 It was trained on 2,758 images, 2,100 of them synthetic. Synthetic images score much higher
 than real photos:

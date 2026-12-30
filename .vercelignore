@@ -14,3 +14,17 @@ __pycache__/
 .env.*
 supabase-secret-key*
 README.md
+dist/
+static/supabase-config.js
+**/*.onnx
+**/*.onnx.data
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.safetensors
+**/*.tflite
+data/
+tmp/
+experiments/
+output/
+.playwright-test/

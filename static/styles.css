@@ -21,6 +21,15 @@
 
 *{box-sizing:border-box}
 html,body{margin:0}
+#private-models{
+  width:min(430px,92vw);padding:26px;background:var(--chalk);color:var(--ink);
+  border:1px solid var(--rule);border-top:5px solid var(--indigo);box-shadow:var(--shadow);
+}
+#private-models::backdrop{background:rgba(22,21,15,.5)}
+#private-models h2{margin:0;font:700 1.45rem var(--display)}
+#private-models p{line-height:1.55;color:var(--ink-2)}
+#private-models #model-error{color:var(--madder);overflow-wrap:anywhere;margin-bottom:0}
+#private-models .btn{background:var(--indigo);color:white}
 
 body{
   font-family:var(--body);

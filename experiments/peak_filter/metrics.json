@@ -1,0 +1,33 @@
+{
+  "epoch": 5,
+  "minimum": 0.45,
+  "floor": 1.4,
+  "training": 6362,
+  "max_score_delta": 1.6391277313232422e-05,
+  "validation": {
+    "found": 7,
+    "targets": 9
+  },
+  "test": {
+    "extra": 21,
+    "found": 21,
+    "targets": 30
+  },
+  "val_joint": {
+    "cutoff": 0.4,
+    "floor": 1.4,
+    "counts": {
+      "found": 5,
+      "targets": 9
+    }
+  },
+  "test_joint": {
+    "cutoff": 0.4,
+    "floor": 1.4,
+    "counts": {
+      "found": 19,
+      "targets": 30,
+      "extra": 16
+    }
+  }
+}

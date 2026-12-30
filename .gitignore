@@ -18,6 +18,7 @@ static/supabase-config.js
 supabase-secret-key*
 
 # Tooling scratch
+/dist/
 .playwright-mcp/
 *.log
 
@@ -34,6 +35,13 @@ supabase-secret-key*
 # tools/split_dataset.py); the downloaded dataset archives are its inputs.
 data/
 /experiments/plus300/
+/experiments/neps_holes/*/
+/experiments/multi_holes/images/
+/experiments/multi_holes/labels/
+/experiments/multi_holes/additional/
+/experiments/multi_holes/config/
+/tmp/garments.zip
+/tmp/mendeley-1.zip
 *.coco.zip
 *.coco-segmentation.zip
 Fabric Defects Dataset.zip

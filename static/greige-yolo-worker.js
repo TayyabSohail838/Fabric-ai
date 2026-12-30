@@ -6,6 +6,7 @@
    boxes: [{ cls, conf, box: [x0, y0, x1, y1] }], as fractions of the picture.
    cls: index in the 13 added classes (tools/build_greige_yolo.py). */
 "use strict";
+importScripts("model-source.js?v=1");
 
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/"; // same version as index.html
 const SIDE = 416;
@@ -18,8 +19,7 @@ const ready = (async () => {
   importScripts(ORT + "ort.min.js");
   ort.env.wasm.wasmPaths = ORT;
   ort.env.wasm.numThreads = 1;
-  // vercel.json caches this for a year, so bump ?v= whenever it is replaced.
-  return ort.InferenceSession.create("greige_yolo_13.onnx?v=1", {
+  return ort.InferenceSession.create(inspectionModels.source("greige_yolo_13.onnx?v=1"), {
     executionProviders: ["wasm"],
     graphOptimizationLevel: "all",
   });
