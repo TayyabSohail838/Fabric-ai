@@ -5,6 +5,7 @@ import { basename, extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve("static");
+const dim = process.argv.includes("--dim");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg" };
 const audit = "experiments/holes_2026-12-29_sqa/frames";
 const files = (await readFile("real_greige_samples/holes_2026-12-29/sqa_frames.csv", "utf8"))
@@ -27,7 +28,8 @@ let browser;
 try {
   browser = await chromium.launch({ channel: "msedge", headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.addInitScript(() => {
+  await page.addInitScript(lowLight => {
+    if (!navigator.mediaDevices) return;
     window.pinholeFixtureEnabled = false;
     window.pinholeTrace = [];
     const BrowserWorker = window.Worker;
@@ -55,6 +57,7 @@ try {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       const context = canvas.getContext("2d");
+      if (lowLight) context.filter = "brightness(28%)";
       context.drawImage(image, 0, 0);
       const stream = canvas.captureStream(4);
       const timer = setInterval(() => {
@@ -63,7 +66,7 @@ try {
       }, 250);
       return stream;
     };
-  });
+  }, dim);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
@@ -117,7 +120,7 @@ try {
   }
   assert(report.some(row => row.localized));
   assert(report.some(row => !row.positive && !row.detected));
-  const reportPath = "experiments/peak_filter/browser.json";
+  const reportPath = dim ? "data/fabric_check/camera.json" : "experiments/peak_filter/browser.json";
   await writeFile(reportPath, JSON.stringify({ report, liveFixture: false }, null, 2));
   await page.evaluate(() => { window.pinholeFixtureEnabled = true; });
   await page.locator("#btn-use-camera").click();
@@ -138,6 +141,7 @@ try {
         throw error;
       });
   assert.match(await status.textContent(), /^Possible pinhole/);
+  if (dim) await page.locator("#lighting-note").waitFor({state:"visible"});
   assert.ok(await page.locator("#pinhole-layer .box").count() >= 1);
   await toggle.click();
   assert.equal(await page.locator("#pinhole-layer .box").count(), 0);

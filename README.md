@@ -90,6 +90,16 @@ Fly.io, Hugging Face Spaces) — not a serverless function platform.
 
 ## Using it
 
+**Low light.** The browser checks the brightness of the inspected region.
+When the low-light notice appears, the detector automatically compensates on
+its input pixels. Original images and saved captures keep their original exposure.
+Use even illumination, especially on dark fabric. Lost detail cannot be recovered
+from a black frame. Keep **Defect boxes** enabled. **Pinhole review** can help on
+flat cloth, but folds and seams can trigger extra marks.
+
+See the [lighting and garment checks](experiments/multi_holes/LIGHTING.md) for
+the measured limitations and local review gallery instructions.
+
 - **Scan live** — starts automatically when the camera is ready and smooths results over time
   so the verdict doesn't flicker. Press `L` or **Hold** to pause; press `L` again to resume.
 - **Capture** — one frame, always flip-averaged, added to the log. Press `Space`.

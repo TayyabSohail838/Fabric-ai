@@ -201,6 +201,10 @@ kbd{
 .box--experimental span{background:var(--indigo)}
 
 /* --- Controls ---------------------------------------------------- */
+#lighting-note{
+  margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--brass);
+  background:#fff3d3;color:#503a0c;font-size:14px;line-height:1.45;
+}
 .controls{
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   margin-top:14px;padding:12px 14px;

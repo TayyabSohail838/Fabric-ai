@@ -171,9 +171,54 @@
     return { session: await open("wasm"), backend: threads > 1 ? `CPU ×${threads}` : "CPU" };
   }
 
-  // Whatever is on the work canvas -> normalised CHW floats, written at `offset`.
-  function readInto(buffer, offset) {
+  // Estimate exposure from the fabric only, ignoring letterbox bars and rare
+  // highlights. Limit gain in deep shadow so sensor noise isn't amplified endlessly.
+  function exposure(data, stride, x = 0, y = 0, w = stride, h = data.length / 4 / stride) {
+    const bins = new Uint32Array(256);
+    let count = 0;
+    const step = Math.max(1, Math.floor(Math.max(w, h) / 64));
+    for (let row = y; row < y + h; row += step) {
+      for (let col = x; col < x + w; col += step) {
+        const i = 4 * (row * stride + col);
+        bins[Math.max(data[i], data[i+1], data[i+2])]++;
+        count++;
+      }
+    }
+    let level = 255, remaining = count * .05;
+    while (level > 0 && (remaining -= bins[level]) > 0) level--;
+    if (level >= 120) return null;
+    let shadow = 0;
+    remaining = count * .10;
+    while (shadow < 255 && (remaining -= bins[shadow]) > 0) shadow++;
+    const gain = Math.min(3.5, 1 + (120 - level) / Math.max(1, level) * 1.5);
+    const lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < lut.length; v++) lut[v] = v * gain;
+    return {level, lut, highContrast: shadow < .30 * level};
+  }
+
+  // Correct only the temporary inference input. Keep original captures intact.
+  function adjust(data, light, stride, pad) {
+    if (!light) return data;
+    const {lut} = light;
+    const rows = pad ? pad.h : 1;
+    const length = pad ? pad.w * 4 : data.length;
+    for (let row = 0; row < rows; row++) {
+      const start = pad ? 4 * ((row + pad.y) * stride + pad.x) : 0;
+      for (let p = start; p < start + length; p += 4) {
+        data[p] = lut[data[p]];
+        data[p+1] = lut[data[p+1]];
+        data[p+2] = lut[data[p+2]];
+      }
+    }
+    return data;
+  }
+
+  function readInto(buffer, offset, light = null) {
     const { data } = workCtx.getImageData(0, 0, SIDE, SIDE);
+    if (light === "auto") light = exposure(data, SIDE);
+    // The main classifier already handles dark, evenly woven cloth. Limit
+    // normalization to deep shadows against brighter parts of the frame.
+    if (light?.highContrast) adjust(data, light);
     const r = offset, g = offset + PIXELS, b = offset + 2 * PIXELS;
     for (let i = 0; i < PIXELS; i++) {
       const p = i * 4;
@@ -181,6 +226,7 @@
       buffer[g + i] = (data[p + 1] / 255 - MEAN[1]) / STD[1];
       buffer[b + i] = (data[p + 2] / 255 - MEAN[2]) / STD[2];
     }
+    return light;
   }
 
   // Mirror one image in place. Flipping the tensor is exact and cheaper than
@@ -548,7 +594,15 @@
     const buffer = new Float32Array(views * 3 * PIXELS);
 
     workCtx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, SIDE, SIDE);
-    readInto(buffer, 0);
+    const light = readInto(buffer, 0, "auto");
+    const warning = $("lighting-note");
+    const message = !light ? "" : light.level < 35
+      ? "Very dark. Add light and check the cloth again. Small holes may be missed."
+      : "Low light correction active. Use even lighting for small holes.";
+    if (warning.textContent !== message) {
+      warning.textContent = message;
+      warning.hidden = !message;
+    }
 
     let cursor = 3 * PIXELS;
     if (tta) {
@@ -563,7 +617,7 @@
             src.sx + (c * src.sw) / 3, src.sy + (r * src.sh) / 3, src.sw / 3, src.sh / 3,
             0, 0, SIDE, SIDE
           );
-          readInto(buffer, cursor);
+          readInto(buffer, cursor, light);
           cursor += 3 * PIXELS;
         }
       }
@@ -710,7 +764,12 @@
       if (detail.height !== height) detail.height = height;
       detailCtx.imageSmoothingQuality = "high";
       detailCtx.drawImage(image,src.sx,src.sy,src.sw,src.sh,0,0,width,height);
-      return pinholes.detect(detailCtx.getImageData(0,0,width,height).data,{width,height});
+      const pixels = detailCtx.getImageData(0,0,width,height).data;
+      const light = exposure(pixels, width);
+      // The peak detector amplifies seams and folds on high-contrast garments.
+      // Keep its original pixels there. YOLO still reviews the corrected frame.
+      if (!light?.highContrast) adjust(pixels, light);
+      return pinholes.detect(pixels,{width,height});
     }
 
     function detect(image, src) {
@@ -727,8 +786,9 @@
         ctx.fillRect(0, 0, SIZE, SIZE);
         ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, x, y, w, h);
         const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data;
+        const light = exposure(pixels, SIZE, x, y, w, h);
         const pad = { x, y, w, h };
-        primary = boxes.detect(pixels.slice(), {pad});
+        primary = boxes.detect(adjust(pixels.slice(), light, SIZE, pad), {pad});
         extra = extraBoxes.detect(pixels, {pad});
       }
       const result = Promise.all([primary, extra, spots]).then(results => resolveSpots(...results));
@@ -1701,6 +1761,8 @@
 
   // Clear the readout. The last verdict is about cloth that's no longer in view.
   function resetReadout(eyebrow) {
+    $("lighting-note").hidden = true;
+    $("lighting-note").textContent = "";
     detectors.clear();
     greige.reset();
     verdict.dataset.state = "idle";
