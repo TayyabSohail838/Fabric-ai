@@ -60,7 +60,11 @@ try {
   await call("browser_navigate", {url:"http://127.0.0.1:"+server.address().port+"/"});
   if (hosted) {
     const paths = (await readdir("static")).filter(name => name.endsWith(".onnx")).map(name => resolve("static", name));
-    for (const selection of [paths.slice(0,1), paths]) {
+    const setup = await call("browser_evaluate", {function:`() =>
+      !document.querySelector("dialog[open]") && document.getElementById("viewport").hidden &&
+      document.querySelector("#private-models a").href === "http://localhost:8000/"`});
+    assert.match(setup, /Result\s+true/);
+    for (const selection of [paths.slice(0,1), paths.slice(1)]) {
       await call("browser_click", {target:"#select-models",element:"Choose model files"});
       await call("browser_file_upload", {paths:selection});
       if (selection.length === 1) await call("browser_wait_for", {text:"Missing or empty files",time:5});

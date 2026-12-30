@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
      together (here and for app.js) if a browser ever mixes old and new files. -->
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -56,6 +56,17 @@
 
   <!-- ─── Stage ────────────────────────────────────────────────── -->
   <section class="stage" aria-label="Camera">
+    <section id="private-models" aria-labelledby="private-models-title" hidden>
+      <h2 id="private-models-title">Start inspection</h2>
+      <p>On your inspection computer, open the local app to use the trained models automatically.</p>
+      <a class="btn btn--primary" href="http://localhost:8000/" rel="noreferrer">Open local inspector</a>
+      <p class="panel__note">Requires the inspection server running on this computer.</p>
+      <hr>
+      <p>To work in this tab, choose the <strong>.onnx</strong> files from the <strong>static</strong> folder. They stay on your device.</p>
+      <button class="btn" id="select-models" type="button">Choose model files</button>
+      <input type="file" id="model-files" accept=".onnx" multiple hidden>
+      <p role="alert" id="model-error" hidden></p>
+    </section>
     <div class="viewport" id="viewport">
       <video id="feed" playsinline muted autoplay></video>
       <img class="viewport__image" id="opened-image" alt="Opened fabric image" hidden>
@@ -228,14 +239,7 @@
   </div>
 </main>
 
-<dialog id="private-models" aria-labelledby="private-models-title">
-  <h2 id="private-models-title">Load inspection models</h2>
-  <p>Select all the <strong>.onnx</strong> files in your project's <strong>static</strong> folder. The models stay on this device for this tab only.</p>
-  <button class="btn" id="select-models" type="button">Choose model files</button>
-  <input type="file" id="model-files" accept=".onnx" multiple hidden>
-  <p role="alert" id="model-error" hidden></p>
-</dialog>
-<script src="model-source.js?v=1"></script>
-<script src="app.js?v=20"></script>
+<script src="model-source.js?v=2"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

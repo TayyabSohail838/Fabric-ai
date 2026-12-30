@@ -11,28 +11,32 @@ const inspectionModels = (() => {
     const required = ["fabric_model", "fabric_yolo", "fabric_yolo_multi", "spot_review",
       "greige_16", "greige_holes_20261229", "greige_img7289_50", "greige_yolo_13",
       "pinhole_camera", "pinhole_peak"].map(name => name + ".onnx");
-    const dialog = document.getElementById("private-models");
+    const panel = document.getElementById("private-models");
+    const names = [...required, "fabric_yolo_holes.onnx"];
+    const files = new Map();
     const input = document.getElementById("model-files");
     const error = document.getElementById("model-error");
-    dialog.oncancel = event => event.preventDefault();
     document.getElementById("select-models").onclick = () => input.click();
-    dialog.showModal();
+    panel.hidden = false;
     await new Promise(done => {
       input.onchange = () => {
-        const files = new Map(Array.from(input.files, file => [file.name, file]));
+        for (const file of input.files) {
+          if (names.includes(file.name) && file.size) files.set(file.name, file);
+        }
         input.value = "";
         const missing = required.filter(name => !files.get(name)?.size);
         if (missing.length) {
-          error.textContent = "Select the complete set together. Missing or empty files include " + missing.join(", ");
+          error.textContent = (required.length - missing.length) + " of " + required.length +
+            " required files selected. Add the remaining files. Missing or empty files include " + missing.join(", ");
           error.hidden = false;
           return;
         }
         urls = {};
-        for (const name of [...required, "fabric_yolo_holes.onnx"]) {
+        for (const name of names) {
           if (files.get(name)?.size) urls[name] = URL.createObjectURL(files.get(name));
         }
         input.onchange = null;
-        dialog.close();
+        panel.hidden = true;
         done();
       };
     });
@@ -48,5 +52,9 @@ const inspectionModels = (() => {
   function startWorker(path) {
     return new Worker(urls ? path + "#" + encodeURIComponent(JSON.stringify(urls)) : path);
   }
-  return {select, source, startWorker};
+  function clear() {
+    for (const url of Object.values(urls || {})) URL.revokeObjectURL(url);
+    urls = null;
+  }
+  return {select, source, startWorker, clear};
 })();

@@ -71,8 +71,10 @@ then open the printed `https://<your-ip>:8000/` address and accept the certifica
 ## Deploy
 
 Vercel runs `node build.js` and publishes only the web assets in `dist/`.
-On the hosted page, click **Choose model files** and select all the `.onnx` files in
-your local `static/` folder together. They stay in that tab. Reloading asks you to select
+On the hosted page, click **Open local inspector** if the local Python app is running
+on port 8000. It loads the models automatically. To stay on the hosted page, click
+**Choose model files** and select the `.onnx` files from your local `static/`
+folder in one or more batches. They stay in that tab. Reloading asks you to select
 them again. The local Python app still loads the files directly.
 To test the public build with the local test fixtures, run
 `node .playwright-test/multi-holes.mjs --private --quick --pins` after building.

@@ -246,7 +246,7 @@
     GREIGE_CLASSES.forEach(name => {
       const li = document.createElement("li");
       li.className = "bar bar--unscored";
-      li.innerHTML = '<span class="bar__name"></span><span class="bar__val">Loading</span>' +
+      li.innerHTML = '<span class="bar__name"></span><span class="bar__val">Waiting</span>' +
         '<span class="bar__track"><span class="bar__fill"></span></span>';
       li.querySelector(".bar__name").textContent = name === "defect_free" ? "Clean" : defectLabel(name);
       li.dataset.clean = name === "defect_free" ? "1" : "0";
@@ -1959,7 +1959,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && alarm) { e.preventDefault(); clearAlarm(); return; }
-    if (e.target.matches("input,select,textarea")) return;
+    if (!session || e.target.matches("input,select,textarea")) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts, e.g. Ctrl+L
     if (e.code === "Space") { e.preventDefault(); if (!e.repeat) capture(); }
     else if (e.repeat) return; // a held key counts once
@@ -2022,19 +2022,40 @@
     showStop();
     loadAlarmHistory();
 
-    await inspectionModels.select();
-    showNote("Loading inspection models...");
-    try {
-      const loaded = await loadModel();
-      session = loaded.session;
-      $("spec-backend").textContent = loaded.backend;
-      btnOpenImage.disabled = false;
-    } catch (err) {
-      showNote("Could not load fabric_model.onnx: " + err.message, true);
-      return;
+    btnLive.disabled = btnCapture.disabled = cameraSelect.disabled = true;
+    optBoxes.disabled = optPinhole.disabled = $("greige-model").disabled = true;
+    let health;
+    while (!health) {
+      if (hosted) {
+        viewport.hidden = true;
+        cameraSelect.options[0].textContent = "Idle";
+        vHint.textContent = "Choose an inspection method to start the camera.";
+        await inspectionModels.select();
+        viewport.hidden = false;
+        cameraSelect.options[0].textContent = "Starting…";
+        vHint.innerHTML = idleHint;
+      }
+      showNote("Loading inspection models...");
+      try {
+        const loaded = await loadModel();
+        session = loaded.session;
+        health = await probeModel();
+        $("spec-backend").textContent = loaded.backend;
+      } catch (err) {
+        if (!hosted) {
+          showNote("Could not load fabric_model.onnx: " + err.message, true);
+          return;
+        }
+        if (session) await session.release().catch(() => {});
+        session = null;
+        inspectionModels.clear();
+        $("model-error").textContent = "Could not open fabric_model.onnx. Check the model files and try again.";
+        $("model-error").hidden = false;
+        console.warn("[models]", err);
+      }
     }
-
-    const health = await probeModel();
+    btnOpenImage.disabled = false;
+    optBoxes.disabled = optPinhole.disabled = $("greige-model").disabled = false;
     if (!health.trained) {
       $("alert-body").textContent =
         "Weights match an untrained initialisation - every frame returns the same prediction " +
