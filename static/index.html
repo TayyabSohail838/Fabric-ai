@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
      together (here and for app.js) if a browser ever mixes old and new files. -->
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -56,17 +56,6 @@
 
   <!-- ─── Stage ────────────────────────────────────────────────── -->
   <section class="stage" aria-label="Camera">
-    <section id="private-models" aria-labelledby="private-models-title" hidden>
-      <h2 id="private-models-title">Start inspection</h2>
-      <p>On your inspection computer, open the local app to use the trained models automatically.</p>
-      <a class="btn btn--primary" href="http://localhost:8000/" rel="noreferrer">Open local inspector</a>
-      <p class="panel__note">Requires the inspection server running on this computer.</p>
-      <hr>
-      <p>To work in this tab, choose the <strong>.onnx</strong> files from the <strong>static</strong> folder. They stay on your device.</p>
-      <button class="btn" id="select-models" type="button">Choose model files</button>
-      <input type="file" id="model-files" accept=".onnx" multiple hidden>
-      <p role="alert" id="model-error" hidden></p>
-    </section>
     <div class="viewport" id="viewport">
       <video id="feed" playsinline muted autoplay></video>
       <img class="viewport__image" id="opened-image" alt="Opened fabric image" hidden>
@@ -92,8 +81,20 @@
         </div>
       </div>
 
-      <p class="viewport__note" id="viewport-note">Starting the camera&hellip;</p>
+      <div id="preview-prompt" hidden>
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M7 14h8l4-6h10l4 6h8a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z"/>
+          <circle cx="24" cy="26" r="8"/>
+        </svg>
+        <button class="btn" id="start-preview" type="button">Start camera</button>
+        <span>Preview fabric on this device</span>
+      </div>
+      <p class="viewport__note" id="viewport-note" role="status">Starting the camera&hellip;</p>
       <img class="viewport__freeze" id="freeze" alt="" hidden>
+    </div>
+    <div id="preview-status" hidden>
+      <span>Live preview · Detection off</span>
+      <button type="button" class="btn" id="stop-preview">Stop camera</button>
     </div>
 
     <p id="lighting-note" role="status" hidden></p>
@@ -127,6 +128,18 @@
   </section>
 
   <!-- ─── Readout ──────────────────────────────────────────────── -->
+  <section id="private-models" aria-labelledby="private-models-title" hidden>
+    <h2 id="private-models-title">Enable detection</h2>
+    <p>Preview the camera here, then load your models to start scanning for defects.</p>
+    <button class="btn btn--primary" id="select-models" type="button">Choose model files</button>
+    <input type="file" id="model-files" accept=".onnx" multiple hidden>
+    <p class="panel__note">Select the <strong>.onnx</strong> files in your <strong>static</strong> folder. They stay on this device.</p>
+    <p role="alert" id="model-error" hidden></p>
+    <hr>
+    <h3>Using the inspection computer?</h3>
+    <p>The local app loads your models automatically when the server is running.</p>
+    <a class="btn" href="http://localhost:8000/" rel="noreferrer">Open local inspector</a>
+  </section>
   <section class="readout" aria-label="Result">
     <div class="verdict" id="verdict" data-state="idle">
       <p class="verdict__eyebrow" id="verdict-eyebrow">Standing by</p>
@@ -241,6 +254,6 @@
 </main>
 
 <script src="model-source.js?v=2"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

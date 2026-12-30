@@ -120,6 +120,7 @@
   let currentDeviceId = null;
   let lostDeviceId = null; // set while waiting for a disconnected camera
   let cameraStarting = false;
+  let scanReady = false;
   let recheckCameras = false; // cameras changed while one was being opened
   let noteTimer = null;
   let rebuilding = false;
@@ -536,9 +537,9 @@
     const vw = showingHeld() ? held.width : imageUrl ? openedImage.naturalWidth : feed.videoWidth;
     const vh = showingHeld() ? held.height : imageUrl ? openedImage.naturalHeight : feed.videoHeight;
 
-    // Display the full file with object-fit: contain. Keep letterboxing out
-    // of classifier inputs, detector coordinates and the visible reticle.
-    if (imageUrl && !showingHeld() && vw && vh && W && H) {
+    // Video, held frames and still images all use object-fit: contain.
+    // The visible reticle and model inputs both exclude letterboxing.
+    if (vw && vh && W && H) {
       const scale = Math.min(W / vw, H / vh);
       const side = Math.round(Math.min(vw, vh) * APERTURE_FRACTION);
       const sw = optFull.checked ? vw : side, sh = optFull.checked ? vh : side;
@@ -548,28 +549,17 @@
         src: { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh },
       };
     }
-    let box;
-    if (optFull.checked) {
-      box = { left: 0, top: 0, w: W, h: H };
-    } else {
-      const side = Math.round(Math.min(W, H) * APERTURE_FRACTION);
-      box = { left: Math.round((W - side) / 2), top: Math.round((H - side) / 2), w: side, h: side };
-    }
-    if (!vw || !vh) return { box, src: null };
-
-    // object-fit: cover - the video is scaled up until it covers the box.
-    const scale = Math.max(W / vw, H / vh);
-    const ox = (W - vw * scale) / 2;
-    const oy = (H - vh * scale) / 2;
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const sx = clamp((box.left - ox) / scale, 0, vw);
-    const sy = clamp((box.top - oy) / scale, 0, vh);
-    const sw = clamp(box.w / scale, 1, vw - sx);
-    const sh = clamp(box.h / scale, 1, vh - sy);
-    return { box, src: { sx, sy, sw, sh } };
+    return { box: {left:0, top:0, w:W, h:H}, src:null };
   }
 
   function placeAperture() {
+    const hasVideo = !imageUrl && feed.videoWidth > 0 && feed.videoHeight > 0 && cameraLive();
+    if (hasVideo) {
+      const ratio = feed.videoWidth + " / " + feed.videoHeight;
+      if (viewport.style.aspectRatio !== ratio) viewport.style.aspectRatio = ratio;
+    } else if (viewport.style.aspectRatio) {
+      viewport.style.removeProperty("aspect-ratio");
+    }
     const { box } = geometry();
     aperture.style.left = box.left + "px";
     aperture.style.top = box.top + "px";
@@ -1789,6 +1779,7 @@
     currentDeviceId = null;
     smoothed = null;
     feed.srcObject = null; // don't leave the last frame up looking live
+    showPreview(false);
     freeze.hidden = true;
     btnLive.disabled = true;
     btnCapture.disabled = true;
@@ -1815,10 +1806,12 @@
   async function startCamera(deviceId) {
     if (cameraStarting) return;
     cameraStarting = true;
+    $("start-preview").disabled = true;
     try {
       await openCamera(deviceId);
     } finally {
       cameraStarting = false;
+      $("start-preview").disabled = false;
     }
     // One recheck per missed change, so a camera that won't open can't loop.
     if (recheckCameras) {
@@ -1870,6 +1863,7 @@
       await openedImage.decode();
       if (generation !== imageGeneration) return;
       imageUrl = nextUrl;
+      $("preview-prompt").hidden = true;
       openedImage.hidden = false;
       btnUseCamera.hidden = false;
       btnLive.disabled = true;
@@ -1900,6 +1894,32 @@
     else startCamera(null);
   }
 
+  function showPreview(active) {
+    $("preview-prompt").hidden = active || !!imageUrl;
+    $("preview-status").hidden = !active || scanReady;
+    if (!active && !imageUrl) {
+      viewport.style.removeProperty("aspect-ratio");
+      cameraSelect.replaceChildren(new Option("Off", ""));
+      cameraSelect.disabled = true;
+    }
+  }
+
+  $("start-preview").addEventListener("click", () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showNote("Camera access requires HTTPS or localhost in a supported browser.", true);
+      return;
+    }
+    showNote("Allow camera access in your browser to see the preview.");
+    startCamera(null);
+  });
+  $("stop-preview").addEventListener("click", () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    feed.srcObject = stream = null;
+    currentDeviceId = lostDeviceId = null;
+    showPreview(false);
+    hideNote();
+  });
+
   async function openCamera(deviceId) {
     const resumeScan = live || currentDeviceId === null;
     stopLive();
@@ -1907,6 +1927,7 @@
     greige.reset();
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
+    feed.srcObject = null;
     const video = deviceId
       ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
       : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } };
@@ -1915,11 +1936,13 @@
     } catch (err) {
       stream = null;
       const msg =
-        err.name === "NotAllowedError" ? "Camera blocked. Allow camera access for this site, then reload."
-        : err.name === "NotFoundError" ? "No camera found. Connect one and reload."
-        : err.name === "NotReadableError" ? "Camera is busy. Close Teams, Zoom or any other tab using it, then reload."
+        err.name === "NotAllowedError" ? "Camera blocked. Allow camera access for this site, then try again."
+        : err.name === "NotFoundError" ? "No camera found. Connect one and try again."
+        : err.name === "NotReadableError" ? "Camera is busy. Close other apps or tabs using it, then try again."
         : "Could not start the camera: " + err.message;
+      showPreview(false);
       showNote(msg, true);
+      currentDeviceId = null;
       btnLive.disabled = true;
       btnCapture.disabled = true;
       return;
@@ -1935,7 +1958,15 @@
     feed.srcObject = opened;
     await feed.play().catch(() => {});
     if (stream !== opened) return; // lost while starting
+    showPreview(true);
     if (imageUrl) { await listCameras(); return; }
+    if (scanReady) beginInspection(resumeScan);
+    else hideNote();
+    await listCameras();
+  }
+
+  function beginInspection(resumeScan) {
+    const s = stream.getVideoTracks()[0].getSettings?.() || {};
     btnLive.disabled = showingHeld(); // clear the alarm first
     btnCapture.disabled = false;
 
@@ -1945,7 +1976,6 @@
     placeAperture();
     detectors.refresh();
     if (resumeScan) startLive();
-    await listCameras();
   }
 
   /* ── Wiring ─────────────────────────────────────────────────── */
@@ -2018,6 +2048,8 @@
     if (live) detectors.clear();
   });
   feed.addEventListener("loadedmetadata", placeAperture);
+  feed.addEventListener("resize", placeAperture);
+  new ResizeObserver(placeAperture).observe(viewport);
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && alarm) { e.preventDefault(); clearAlarm(); return; }
@@ -2086,16 +2118,14 @@
 
     btnLive.disabled = btnCapture.disabled = cameraSelect.disabled = true;
     optBoxes.disabled = optPinhole.disabled = $("greige-model").disabled = true;
+    if (hosted) {
+      showPreview(false);
+      hideNote();
+    }
     let health;
     while (!health) {
       if (hosted) {
-        viewport.hidden = true;
-        cameraSelect.options[0].textContent = "Idle";
-        vHint.textContent = "Choose an inspection method to start the camera.";
         await inspectionModels.select();
-        viewport.hidden = false;
-        cameraSelect.options[0].textContent = "Starting…";
-        vHint.innerHTML = idleHint;
       }
       showNote("Loading inspection models...");
       try {
@@ -2111,11 +2141,15 @@
         if (session) await session.release().catch(() => {});
         session = null;
         inspectionModels.clear();
+        hideNote();
         $("model-error").textContent = "Could not open fabric_model.onnx. Check the model files and try again.";
         $("model-error").hidden = false;
         console.warn("[models]", err);
       }
     }
+    scanReady = true;
+    document.documentElement.dataset.ready = "";
+    $("preview-status").hidden = $("preview-prompt").hidden = true;
     btnOpenImage.disabled = false;
     optBoxes.disabled = optPinhole.disabled = $("greige-model").disabled = false;
     if (!health.trained) {
@@ -2137,6 +2171,7 @@
     navigator.mediaDevices.addEventListener("devicechange", () => {
       onDeviceChange().catch((err) => console.warn("[camera] Reconnect failed:", err));
     });
-    await startCamera(null);
+    if (cameraLive() && feed.videoWidth) beginInspection(true);
+    else if (!cameraStarting) await startCamera(null);
   })();
 })();

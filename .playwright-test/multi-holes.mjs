@@ -61,7 +61,8 @@ try {
   if (hosted) {
     const paths = (await readdir("static")).filter(name => name.endsWith(".onnx")).map(name => resolve("static", name));
     const setup = await call("browser_evaluate", {function:`() =>
-      !document.querySelector("dialog[open]") && document.getElementById("viewport").hidden &&
+      !document.querySelector("dialog[open]") && !document.getElementById("viewport").hidden &&
+      !document.getElementById("preview-prompt").hidden &&
       document.querySelector("#private-models a").href === "http://localhost:8000/"`});
     assert.match(setup, /Result\s+true/);
     for (const selection of [paths.slice(0,1), paths.slice(1)]) {
