@@ -4,6 +4,19 @@ const fabricRoll = (() => {
   const record = el("record"), print = el("print"), clear = el("clear");
   let active = false, rows = [], generation = 0, pending = 0, bytes = 0, warning = "";
   const percent = n => Math.round(n * 100) + "%";
+  const zones = [
+    ["Top left corner", "Top center", "Top right corner"],
+    ["Middle left", "Center", "Middle right"],
+    ["Bottom left corner", "Bottom center", "Bottom right corner"]
+  ];
+  function locationOnPhoto(frame, [left, top, right, bottom]) {
+    // Boxes are relative to the inspected crop. Captions refer to the full photo.
+    const {sx, sy, sw, sh} = frame.src;
+    const third = n => Math.max(0, Math.min(2, Math.floor(n * 3)));
+    const col = third((sx + (left + right) * sw / 2) / frame.width);
+    const row = third((sy + (top + bottom) * sh / 2) / frame.height);
+    return zones[row][col];
+  }
   const speed = el("speed"), start = el("start");
   const metres = n => n.toFixed(2) + " m";
   let live = false, travel = null, timer;
@@ -223,8 +236,12 @@ const fabricRoll = (() => {
         tag.style.left = "min(" + (sx+x*sw)*100/r.width + "%, 100% - 21px)";
         tag.style.top = y < .12 ? "min(" + (sy+bottom*sh)*100/r.height + "%, 100% - 15px)" :
           "max(0px, " + (sy+y*sh)*100/r.height + "% - 15px)";
-        make(block, "div", (i+1) + ". " + m.label + " · " + percent(m.conf));
+        const caption = make(block, "div", (i+1) + ". " + m.label + " · " + percent(m.conf) + " · ");
+        make(caption, "b", locationOnPhoto(r, m.box));
       });
+      if (!r.marks.length && r.verdict !== "defect") {
+        make(block, "div", "No defect location marked.");
+      }
       if (r.note) make(block, "div", r.note);
     });
     if (travel) {

@@ -25,6 +25,8 @@ Use **Full frame** for coverage across the image. The roll records live frames
 at the detector's pace, plus still images and manual captures. The main live
 classifier continues while boxes are processing. Each report uses the recorded
 frame's score and numbered locations even if **Defect boxes** is off on screen.
+Each caption names the third of the photo across and down containing the
+center of the numbered box, such as **Top left corner** or **Middle right**.
 A dashed outline shows a smaller inspection area. If the detector misses a
 frame, a previous mark can remain while the scene and marked pixels match.
 Retained marks are identified in the report. A classifier flag alone does

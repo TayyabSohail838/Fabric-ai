@@ -94,6 +94,42 @@ for(const width of ['101.6','76.2','80']){
  await q.close();
 }
 p.on('dialog',d=>d.accept());await p.click('#roll-clear');assert(await p.isDisabled('#roll-print'));
+await p.evaluate(()=>{
+ const canvas=document.createElement('canvas');
+ canvas.width=900;canvas.height=600;
+ const full={sx:0,sy:0,sw:900,sh:600};
+ const add=(src,primary,verdict='defect')=>{
+   const frame=fabricRoll.snapshot(canvas,src,'Image');
+   fabricRoll.add(frame,verdict,verdict==='pass'?'Clean':'Hole',.8,
+     Promise.resolve({primary,extra:[]}),{boxes:true},['Hole'],[]);
+ };
+ const marks=Array.from({length:9},(_,i)=>{
+   const x=(i%3+.5)/3,y=(Math.floor(i/3)+.5)/3;
+   return {box:[x-.03,y-.03,x+.03,y+.03],conf:.93,cls:0};
+ });
+ add(full,marks);
+ add({sx:300,sy:200,sw:300,sh:200},[marks[0]]);
+ add(full,[]);
+ add(full,[],'pass');
+ add(full,[{box:[.28,.12,.48,.18],conf:.7,cls:0}]);
+});
+await p.waitForSelector('#roll-print:enabled');
+const [zones]=await Promise.all([p.waitForEvent('popup'),p.click('#roll-print')]);
+await zones.waitForSelector('button:enabled');
+await zones.emulateMedia({media:'print'});
+const articles=zones.locator('article');
+assert.deepEqual(await articles.nth(0).locator('div > b').allTextContents(),[
+ 'Top left corner','Top center','Top right corner','Middle left','Center','Middle right',
+ 'Bottom left corner','Bottom center','Bottom right corner'
+]);
+assert.deepEqual(await articles.nth(0).locator('figure b').allTextContents(),Array.from('123456789'));
+assert.equal(await articles.nth(1).locator('div > b').innerText(),'Center');
+assert.match(await articles.nth(2).innerText(),/Exact location unconfirmed/);
+assert.match(await articles.nth(3).innerText(),/No defect location marked/);
+assert.equal(await articles.nth(4).locator('div > b').innerText(),'Top center');
+assert(await articles.evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth)));
+console.log('Passed all nine zones, crop offsets, unlocated and clean frames, and cross-zone box');
+await zones.close();
 assert.deepEqual(errors,[]);
 } finally{await browser.close()}
 

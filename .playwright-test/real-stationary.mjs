@@ -37,5 +37,9 @@ try{
  const counts=await q.locator('figure').evaluateAll(fs=>fs.map(f=>f.querySelectorAll('b').length));
  console.log(counts,await q.locator('article').first().innerText());
  assert(counts.length>=2 && counts.every(n=>n>=1));
+ const captions=await q.locator('article:has(figure) > div > b').allTextContents();
+ assert.equal(captions.filter(x=>x==="Middle right").length,counts.length);
+ console.log("Verified Middle right on",counts.length,"frames");
+ await q.pdf({preferCSSPageSize:true,path:'tmp/roll-locations-sample.pdf'});
  await q.locator('article').first().screenshot({path:'tmp/roll-mark-test.png'});
 }finally{await b.close()}
