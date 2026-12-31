@@ -138,6 +138,10 @@ const fabricRoll = (() => {
       row.note = !checks.boxes ? "Defect boxes off" :
         !result.primary || !result.extra ? "Box review incomplete" : "";
       if (checks.pins && !result.pins) row.note += " Pinhole review unavailable";
+      if (result.retained) row.note += " Previous detection on unchanged fabric.";
+      if (verdict === "defect" && !row.marks.some(m => m.label === label)) {
+        row.note += " " + label + " flagged by classifier. Exact location unconfirmed.";
+      }
     }).catch(() => {
       if (generation === frame.generation) stop("A frame could not be saved. Recording paused.");
     }).finally(() => {
@@ -163,7 +167,9 @@ const fabricRoll = (() => {
       article,footer{padding:3mm 0;border-top:1px dashed;break-inside:avoid}
       h1,h2{font-size:13pt;margin:0 0 2mm}p{margin:1mm 0}
       figure{position:relative;margin:1.5mm 0}img{width:100%;display:block}
-      i{position:absolute;border:1.5px solid black;outline:1px solid white}
+      i{position:absolute;border:2px solid #bf230d;outline:1px solid white;print-color-adjust:exact}
+      figure b{position:absolute;border:1px solid #111;background:white;color:black;
+        font:700 8pt/13px Arial;text-align:center;min-width:15px;print-color-adjust:exact}
       i.area{border:1px dashed black}strong{font-size:10pt}
       @media print{nav{display:none}body{background:white}main{margin:0}}
     `);
@@ -183,10 +189,13 @@ const fabricRoll = (() => {
     const images = [];
     frames.forEach((r, index) => {
       const block = make(paper, "article");
-      make(block, "strong", "#" + (index+1) + " · " + r.label);
+      const locations = [...new Set(r.marks.map(m => m.label))];
+      make(block, "strong", "#" + (index+1) + " · " +
+        (locations.length ? "Marked: " + locations.join(", ") : r.label));
       if (travel) make(block, "div", r.metre === null ? "Position unavailable" :
         "Est. " + metres(r.metre) + " · " + r.speed + " m/min");
-      make(block, "div", r.source + " · " + r.at.toLocaleTimeString() + " · Defect " + percent(r.score));
+      make(block, "div", r.source + " · " + r.at.toLocaleTimeString());
+      make(block, "div", "Frame classifier: " + r.label + " · Defect score " + percent(r.score));
       count(totals, r.label);
       const figure = make(block, "figure");
       if (!r.blob) { make(figure, "p", "Image unavailable"); return; }
@@ -202,12 +211,20 @@ const fabricRoll = (() => {
           width: (c-a)*sw*100/r.width + "%", height: (d-b)*sh*100/r.height + "%"
         });
       }
-      if (sx || sy) {
+      if (sx || sy || sw !== r.width || sh !== r.height) {
         box([0,0,1,1], true);
         make(block, "div", "Dashed area inspected only");
       }
-      for (const m of r.marks) { box(m.box); count(marks, m.label); }
-      if (r.marks.length) make(block, "div", r.marks.map(m => m.label + " " + percent(m.conf)).join(" · "));
+      r.marks.forEach((m, i) => {
+        box(m.box);
+        count(marks, m.label);
+        const tag = make(figure, "b", String(i+1));
+        const [x,y,,bottom] = m.box;
+        tag.style.left = "min(" + (sx+x*sw)*100/r.width + "%, 100% - 21px)";
+        tag.style.top = y < .12 ? "min(" + (sy+bottom*sh)*100/r.height + "%, 100% - 15px)" :
+          "max(0px, " + (sy+y*sh)*100/r.height + "% - 15px)";
+        make(block, "div", (i+1) + ". " + m.label + " · " + percent(m.conf));
+      });
       if (r.note) make(block, "div", r.note);
     });
     if (travel) {
@@ -217,7 +234,7 @@ const fabricRoll = (() => {
         const entry = make(paper, "article");
         if (entries++ === 0) make(entry, "h2", "Defect positions");
         const labels = new Set(r.marks.map(m => m.label));
-        if (r.verdict === "defect") labels.add(r.label);
+        if (r.verdict === "defect" && !labels.has(r.label)) labels.add(r.label + " (unlocated)");
         make(entry, "strong", "#" + (i+1) + " · " + (r.metre === null ? "Position unavailable" : "Est. " + metres(r.metre)));
         make(entry, "div", [...labels].join(" · "));
       });
@@ -231,7 +248,8 @@ const fabricRoll = (() => {
     }
     const defects = frames.filter(r => r.verdict === "defect").length;
     const decided = frames.filter(r => r.verdict !== "uncertain").length;
-    make(report, "strong", frames.length + (frames.length === 1 ? " frame" : " frames") + " · " + defects + " flagged");
+    make(report, "strong", frames.length + (frames.length === 1 ? " frame" : " frames") + " · " + defects + " flagged by classifier");
+    make(report, "p", "Frames with location marks · " + frames.filter(r => r.marks.length).length);
     make(report, "p", "Defect rate excluding unsure frames: " + (decided ? percent(defects/decided) : "N/A"));
     for (const [label,n] of totals) make(report, "div", label + " · " + n);
     make(report, "p", "Location marks · " + frames.reduce((sum,r) => sum+r.marks.length,0));

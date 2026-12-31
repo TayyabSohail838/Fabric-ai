@@ -732,8 +732,37 @@
     const detailCtx = detail.getContext("2d", { willReadFrequently: true });
     const pinStatus = $("pinhole-status");
     let view = 0, stillResult = null, busy = false, staleTimer = null;
+    let previous = null;
+    // Compare against the original detection, never against a drifting sequence
+    // of consecutive frames. Check the marked pixels as well as the whole view.
+    const sample = document.createElement("canvas");
+    sample.width = sample.height = 320;
+    const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+    function reference(image, src) {
+      if (!src) return null;
+      sampleCtx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, 320, 320);
+      return sampleCtx.getImageData(0, 0, 320, 320).data;
+    }
+    function matches(a, b, items) {
+      if (!a || !b) return false;
+      function similar([x,y,u,v], step) {
+        let diff = 0, count = 0, changed = 0;
+        for (let j = Math.floor(y*320); j < v*320; j += step) {
+          for (let i = Math.floor(x*320); i < u*320; i += step) {
+            const p = (j*320+i)*4;
+            const d = (Math.abs(a[p]-b[p])+Math.abs(a[p+1]-b[p+1])+Math.abs(a[p+2]-b[p+2]))/3;
+            diff += d;
+            if (d > 24) changed++;
+            count++;
+          }
+        }
+        return count && diff/count < 9 && changed/count < .04;
+      }
+      return similar([0,0,1,1], 5) && items.every(item => similar(item.box, 1));
+    }
     function clear() {
       view++;
+      previous = null;
       stillResult = null;
       clearTimeout(staleTimer);
       for (const layer of [boxLayer, extraBoxLayer, $("pinhole-layer")]) {
@@ -763,12 +792,18 @@
       return pinholes.detect(pixels,{width,height});
     }
 
-    function detect(image, src) {
-      if ((!optBoxes.checked && !optPinhole.checked) || !src) return Promise.resolve({});
-      if (image === openedImage && stillResult) return stillResult;
+    function detect(image, src, report = false, track = false) {
+      const locate = optBoxes.checked || report;
+      if ((!locate && !optPinhole.checked) || !src) return Promise.resolve({});
+      const cache = image === openedImage && locate === optBoxes.checked;
+      if (cache && stillResult) return stillResult;
+      const mine = view;
+      const pixelsAtScan = track ? reference(image, src) : null;
+      const started = performance.now();
       const spots = inspectSpots(image, src);
       let primary, extra;
-      if (optBoxes.checked) {
+      if (locate) {
+        if (report) { boxes.start(); extraBoxes.start(); }
         const scale = Math.min(SIZE / src.sw, SIZE / src.sh);
         const w = Math.max(1, Math.round(src.sw * scale));
         const h = Math.max(1, Math.round(src.sh * scale));
@@ -782,17 +817,34 @@
         primary = boxes.detect(adjust(pixels.slice(), light, SIZE, pad), {pad});
         extra = extraBoxes.detect(pixels, {pad});
       }
-      const result = Promise.all([primary, extra, spots]).then(results => resolveSpots(...results));
-      if (image === openedImage) stillResult = result;
+      const result = Promise.all([primary, extra, spots]).then(results => {
+        const found = resolveSpots(...results);
+        if (!pixelsAtScan || mine !== view) return found;
+        const items = [...(found.primary || []), ...(found.extra || [])];
+        if (items.length) {
+          previous = { pixels: pixelsAtScan, items, found };
+        } else if (previous && (locate ? found.primary && found.extra : found.pins) &&
+                   matches(previous.pixels, pixelsAtScan, previous.items)) {
+          return { ...previous.found, retained: true, reference: previous.pixels, started };
+        } else previous = null;
+        return { ...found, reference: pixelsAtScan, started };
+      });
+      if (cache) stillResult = result;
       return result;
     }
 
     async function draw(image, pending) {
-      const mine = view, started = performance.now();
-      const { primary, extra, pins } = await (pending || detect(image, geometry().src));
+      const mine = view;
+      const result = await (pending || detect(image, geometry().src, false, image === feed));
+      const { pins } = result;
+      const primary = optBoxes.checked ? result.primary : pins;
+      const extra = optBoxes.checked ? result.extra : null;
       if (mine !== view) return;
-      const remaining = 2500 - (performance.now() - started);
-      if (image === feed && (!live || remaining <= 0)) return;
+      if (image === feed && !live) return;
+      const items = [...(primary || []), ...(extra || [])];
+      const unchanged = () => matches(result.reference, reference(feed, geometry().src), items);
+      if (image === feed && items.length && result.reference &&
+          (result.retained || performance.now() - result.started > 2500) && !unchanged()) return;
       clearTimeout(staleTimer);
       boxes.paint(boxLayer, primary?.filter(item => !item.pinhole) || [], true);
       extraBoxes.paint(extraBoxLayer, extra || [], true);
@@ -801,11 +853,28 @@
         pinStatus.textContent = !pins ? "Pinhole review unavailable. Toggle it to retry." :
           pins.length ? "Possible pinhole. Check the dashed marks." : "No pinhole candidate added.";
       }
-      const count = primary?.filter(b => b.cls === 0).length;
+      const count = primary?.filter(b => b.cls === 0).length || 0;
       const note = $("box-count");
-      note.hidden = !count;
-      note.textContent = count === 1 ? "1 hole marked" : count + " holes marked";
-      if (image === feed) staleTimer = setTimeout(clear, remaining);
+      note.hidden = !items.length;
+      note.textContent = (count ? count + (count === 1 ? " hole marked" : " holes marked") :
+        items.length + (items.length === 1 ? " location marked" : " locations marked")) +
+        (result.retained ? " · Previous detection on unchanged fabric" : "");
+      if (image === feed && items.length) {
+        const verify = () => {
+          if (mine !== view || !live) return;
+          if (result.reference && unchanged()) staleTimer = setTimeout(verify, 400);
+          else {
+            // Don't invalidate the next in-flight scan when the cloth advances.
+            previous = null;
+            for (const layer of [boxLayer, extraBoxLayer, $("pinhole-layer")]) {
+              layer.replaceChildren();
+              layer.dataset.count = "0";
+            }
+            note.hidden = true;
+          }
+        };
+        staleTimer = setTimeout(verify, result.reference ? 400 : 2500);
+      }
     }
 
     async function watch() {
@@ -842,14 +911,20 @@
     return { boot, change, clear, detect, refresh, watch, draw };
   })();
 
+  let rollDetecting = false;
   function rollFrame(source) {
     const src = geometry().src;
-    if (!fabricRoll.active || !src) return;
+    if (!fabricRoll.active || !src || (source === "Live" && rollDetecting)) return;
     const image = picture();
     const frame = fabricRoll.snapshot(image, src, source, image === feed);
     if (!frame) return;
-    const pending = detectors.detect(image === openedImage ? image : frame.canvas, src);
-    const checks = { boxes: optBoxes.checked, pins: optPinhole.checked };
+    const pending = detectors.detect(image === openedImage ? image : frame.canvas, src, true, source === "Live");
+    if (source === "Live") {
+      rollDetecting = true;
+      const release = () => { rollDetecting = false; };
+      pending.then(release, release);
+    }
+    const checks = { boxes: true, pins: optPinhole.checked };
     return { image: frame.canvas, pending, finish(probs) {
       const verdict = judge(probs, threshold());
       const label = verdict === "pass" ? "Clean" : verdict === "uncertain" ? "Not sure" : CLASSES[worstDefect(probs)].label;
@@ -874,7 +949,9 @@
     try {
       const alarmImage = stopOn.checked && keepFrame() ? held : undefined;
       const roll = rollFrame("Live");
-      (roll ? detectors.draw(feed, roll.pending) : detectors.watch()).catch(error => console.warn("[boxes]", error));
+      if (roll || !rollDetecting) {
+        (roll ? detectors.draw(feed, roll.pending) : detectors.watch()).catch(error => console.warn("[boxes]", error));
+      }
       greige.watch(started);
       const out = await scan({ tta: optTta.checked, grid: optGrid.checked, image: roll?.image || alarmImage });
       if (!out) { resetWatch(); return schedule(200); }
@@ -883,7 +960,8 @@
         ? smoothed.map((p, i) => p * (1 - SMOOTHING) + out.probs[i] * SMOOTHING)
         : out.probs.slice();
       render(smoothed);
-      roll?.finish(smoothed);
+      // Match the printed score to the recorded pixels, not earlier frames.
+      roll?.finish(out.probs);
       paintTiles(out.tiles);
       $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
       trackRate(performance.now() - started);

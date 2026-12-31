@@ -21,10 +21,14 @@ Replaces the OpenCV desktop window in `webcam_demo.py`, which is kept as-is for 
 ## Print a fabric roll
 
 In **Captures → Print fabric roll**, choose **Start roll** before inspection.
-Use **Full frame** and **Defect boxes** for coverage across the image. Each
-completed live scan, still-image inspection or manual capture adds a frame.
-Live verdicts use the same smoothing as the display. The printout marks a
-smaller inspection area with a dashed line if Full frame was off.
+Use **Full frame** for coverage across the image. The roll records live frames
+at the detector's pace, plus still images and manual captures. The main live
+classifier continues while boxes are processing. Each report uses the recorded
+frame's score and numbered locations even if **Defect boxes** is off on screen.
+A dashed outline shows a smaller inspection area. If the detector misses a
+frame, a previous mark can remain while the scene and marked pixels match.
+Retained marks are identified in the report. A classifier flag alone does
+not establish an exact location.
 
 Choose **Pause roll**, select 4 inches, 3 inches or 80 mm, then **Print roll**.
 The preview opens in another tab, which can pause live scanning. Use **Print /
