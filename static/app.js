@@ -5,7 +5,8 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const hosted = document.documentElement.hasAttribute("data-private-models");
+  const hosted = document.documentElement.hasAttribute("data-hosted");
+  const privateModels = document.documentElement.hasAttribute("data-private-models");
 
   const feed = $("feed");
   const viewport = $("viewport");
@@ -2143,13 +2144,13 @@
 
     btnLive.disabled = btnCapture.disabled = cameraSelect.disabled = true;
     optBoxes.disabled = optPinhole.disabled = $("greige-model").disabled = true;
-    if (hosted) {
+    if (privateModels) {
       showPreview(false);
       hideNote();
     }
     let health;
     while (!health) {
-      if (hosted) {
+      if (privateModels) {
         await inspectionModels.select();
       }
       showNote("Loading inspection models...");
@@ -2159,7 +2160,7 @@
         health = await probeModel();
         $("spec-backend").textContent = loaded.backend;
       } catch (err) {
-        if (!hosted) {
+        if (!privateModels) {
           showNote("Could not load fabric_model.onnx: " + err.message, true);
           return;
         }

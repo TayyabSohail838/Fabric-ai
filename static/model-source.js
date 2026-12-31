@@ -1,4 +1,4 @@
-// Local app.py serves exports directly. Hosted builds use only files selected
+// Local and public builds serve exports directly. Private builds use only files selected
 // for this tab. Worker URL fragments stay in the browser, outside HTTP requests.
 "use strict";
 const inspectionModels = (() => {

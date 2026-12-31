@@ -17,6 +17,17 @@ README.md
 dist/
 static/supabase-config.js
 **/*.onnx
+!static/fabric_model.onnx
+!static/fabric_yolo.onnx
+!static/fabric_yolo_multi.onnx
+!static/fabric_yolo_holes.onnx
+!static/greige_16.onnx
+!static/greige_holes_20261229.onnx
+!static/greige_img7289_50.onnx
+!static/greige_yolo_13.onnx
+!static/pinhole_camera.onnx
+!static/pinhole_peak.onnx
+!static/spot_review.onnx
 **/*.onnx.data
 **/*.pt
 **/*.pth

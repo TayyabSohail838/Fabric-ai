@@ -100,16 +100,14 @@ then open the printed `https://<your-ip>:8000/` address and accept the certifica
 
 ## Deploy
 
-Vercel runs `node build.js` and publishes only the web assets in `dist/`.
-On the hosted page, **Start camera** opens a device-only preview without model
-files. The live preview indicates that detection is off until the models load.
-Click **Open local inspector** if the local Python app is running
-on port 8000. It loads the models automatically. To stay on the hosted page, click
-**Choose model files** and select the `.onnx` files from your local `static/`
-folder in one or more batches. They stay in that tab. Reloading asks you to select
-them again. The local Python app still loads the files directly.
-To test the public build with the local test fixtures, run
-`node .playwright-test/multi-holes.mjs --private --quick --pins` after building.
+Vercel runs `node build.js`. The inspector loads the 11 approved ONNX exports
+automatically, just like localhost. These weights are publicly downloadable.
+Keep other models and training data out of the deployment. Run
+`node .playwright-test/live-check.mjs` to check production.
+
+For local file-picker tests, run `node build.js --private` followed by
+`node .playwright-test/multi-holes.mjs --private --quick --pins`.
+Run `node build.js` again to restore the public build.
 
 **Do not let Vercel build `app.py`.** Vercel auto-detects FastAPI and will try to bundle it
 into a serverless function, which pulls in PyTorch and its CUDA wheels — about 5.3 GB against
