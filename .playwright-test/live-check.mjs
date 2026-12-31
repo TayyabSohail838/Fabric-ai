@@ -5,7 +5,8 @@ import { chromium } from "playwright";
 
 const browser = await chromium.launch({channel:"msedge",headless:true});
 try {
-  const page = await browser.newPage({permissions:[]});
+  const context = await browser.newContext({permissions:[]});
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("requestfailed", r => console.warn(r.url(),r.failure()));
