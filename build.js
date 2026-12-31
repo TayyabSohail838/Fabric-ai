@@ -5,7 +5,7 @@ const path = require('path');
 const source = path.join(__dirname, 'static');
 const output = path.join(__dirname, 'dist');
 fs.mkdirSync(output, {recursive: true});
-const assets = ['app.js', 'styles.css', 'model-source.js', 'greige-worker.js',
+const assets = ['app.js', 'roll.js', 'styles.css', 'model-source.js', 'greige-worker.js',
   'greige-yolo-worker.js', 'pinhole-worker.js', 'yolo-worker.js'];
 for (const name of fs.readdirSync(output)) {
   if (![...assets, 'index.html', 'supabase-config.js'].includes(name)) {

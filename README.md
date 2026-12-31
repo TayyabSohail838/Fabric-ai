@@ -18,6 +18,36 @@ The **Test alarm** and **Clear** buttons leave the saved history intact.
 
 Replaces the OpenCV desktop window in `webcam_demo.py`, which is kept as-is for reference.
 
+## Print a fabric roll
+
+In **Captures → Print fabric roll**, choose **Start roll** before inspection.
+Use **Full frame** and **Defect boxes** for coverage across the image. Each
+completed live scan, still-image inspection or manual capture adds a frame.
+Live verdicts use the same smoothing as the display. The printout marks a
+smaller inspection area with a dashed line if Full frame was off.
+
+Choose **Pause roll**, select 4 inches, 3 inches or 80 mm, then **Print roll**.
+The preview opens in another tab, which can pause live scanning. Use **Print /
+Save PDF** at 100% with matching paper and no browser headers or footers.
+Long jobs use multiple pages up to 2.5 m each. Disable cuts between pages if
+your printer supports continuous feeding. Resume scanning when you return.
+
+For estimated metre positions, enter the measured line speed in m/min and
+the starting metre before starting the roll. Leave speed blank to skip
+tracking. Distance accumulates only while both live scanning and recording
+are on. Pause the roll when the fabric stops. To change speed, pause, enter
+the new speed and resume. If fabric moves during a pause, start a new roll
+at the corrected metre. Clear roll resets the starting metre to zero.
+
+The defect index lists flagged frames and frames with location marks.
+Every mark in a frame shares the estimated position at image acquisition.
+Uploaded photos have no metre position. The report counts frames and marks,
+so a defect can appear more than once. Paper length depends on frame count
+and aspect ratio. This estimate has no encoder feedback and cannot detect
+slip, reverse movement or changes in actual line speed.
+The roll stays in tab memory and pauses at about 192 MiB of compressed images
+or a backlog of 16 frames. Print and clear it before reloading the page.
+
 ## Run it locally
 
 Copy the trained `fabric_model.pt` to the project root and the ONNX exports to

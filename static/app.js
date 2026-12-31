@@ -786,9 +786,9 @@
       return result;
     }
 
-    async function draw(image) {
+    async function draw(image, pending) {
       const mine = view, started = performance.now();
-      const { primary, extra, pins } = await detect(image, geometry().src);
+      const { primary, extra, pins } = await (pending || detect(image, geometry().src));
       if (mine !== view) return;
       const remaining = 2500 - (performance.now() - started);
       if (image === feed && (!live || remaining <= 0)) return;
@@ -838,8 +838,24 @@
       try { optPinhole.checked = localStorage.getItem("fabric.pinhole") === "on"; } catch {}
       change();
     }
-    return { boot, change, clear, detect, refresh, watch };
+    return { boot, change, clear, detect, refresh, watch, draw };
   })();
+
+  function rollFrame(source) {
+    const src = geometry().src;
+    if (!fabricRoll.active || !src) return;
+    const image = picture();
+    const frame = fabricRoll.snapshot(image, src, source, image === feed);
+    if (!frame) return;
+    const pending = detectors.detect(image === openedImage ? image : frame.canvas, src);
+    const checks = { boxes: optBoxes.checked, pins: optPinhole.checked };
+    return { image: frame.canvas, pending, finish(probs) {
+      const verdict = judge(probs, threshold());
+      const label = verdict === "pass" ? "Clean" : verdict === "uncertain" ? "Not sure" : CLASSES[worstDefect(probs)].label;
+      fabricRoll.add(frame, verdict, label, 1 - probs[CLEAN], pending, checks,
+        CLASSES.slice(1).map(c => c.label), ADDITIONAL_CLASSES.map(defectLabel));
+    }};
+  }
 
   function trackRate(ms) {
     roundTrips.push(ms);
@@ -856,15 +872,17 @@
     const started = performance.now();
     try {
       const alarmImage = stopOn.checked && keepFrame() ? held : undefined;
-      detectors.watch().catch(error => console.warn("[boxes]", error));
+      const roll = rollFrame("Live");
+      (roll ? detectors.draw(feed, roll.pending) : detectors.watch()).catch(error => console.warn("[boxes]", error));
       greige.watch(started);
-      const out = await scan({ tta: optTta.checked, grid: optGrid.checked, image: alarmImage });
+      const out = await scan({ tta: optTta.checked, grid: optGrid.checked, image: roll?.image || alarmImage });
       if (!out) { resetWatch(); return schedule(200); }
       if (!live) return; // stopped meanwhile: this result is out of date
       smoothed = smoothed
         ? smoothed.map((p, i) => p * (1 - SMOOTHING) + out.probs[i] * SMOOTHING)
         : out.probs.slice();
       render(smoothed);
+      roll?.finish(smoothed);
       paintTiles(out.tiles);
       $("spec-latency").textContent = out.ms.toFixed(0) + " ms";
       trackRate(performance.now() - started);
@@ -888,6 +906,7 @@
     if (alarm) clearAlarm(); // a test mustn't hide a real alarm
     siren.unlock(); // browsers only allow sound after a click or key press
     live = true;
+    fabricRoll.setLive(true);
     smoothed = null;
     roundTrips = [];
     resetWatch();
@@ -901,6 +920,7 @@
 
   function stopLive() {
     live = false;
+    fabricRoll.setLive(false);
     clearTimeout(timer);
     btnLive.setAttribute("aria-pressed", "false");
     btnLiveText.textContent = "Scan live";
@@ -1565,11 +1585,13 @@
     if (!src) return;
     const truth = optTruth.value || null; // the label for this frame
 
-    thumbCtx.drawImage(picture(), src.sx, src.sy, src.sw, src.sh, 0, 0, 256, 256);
+    const roll = rollFrame("Capture");
+    const image = roll?.image || picture();
+    thumbCtx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, 256, 256);
     const thumb = thumbCanvas.toDataURL("image/jpeg", 0.72);
     const blobPromise = new Promise((resolve) => thumbCanvas.toBlob(resolve, "image/jpeg", 0.85));
     greige.watch();
-    const boxPromise = detectors.detect(picture(), src);
+    const boxPromise = roll?.pending || detectors.detect(image, src);
     freeze.src = thumb;
     freeze.hidden = false;
     setTimeout(() => { if (live) freeze.hidden = true; }, 260);
@@ -1577,8 +1599,9 @@
     btnCapture.disabled = true;
     try {
       // Captures always flip-average, whatever the live setting says.
-      const out = await scan({ tta: true, grid: optGrid.checked });
+      const out = await scan({ tta: true, grid: optGrid.checked, image });
       if (out) {
+        roll?.finish(out.probs);
         smoothed = out.probs.slice();
         render(out.probs);
         paintTiles(out.tiles);
@@ -1831,8 +1854,10 @@
     try {
       greige.watch();
       detectors.refresh();
+      const roll = rollFrame("Image");
       const out = await scan({ tta: true, grid: optGrid.checked });
       if (!out || !current()) return;
+      roll?.finish(out.probs);
       smoothed = out.probs.slice();
       render(out.probs);
       paintTiles(out.tiles);
@@ -2053,7 +2078,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && alarm) { e.preventDefault(); clearAlarm(); return; }
-    if (!session || e.target.matches("input,select,textarea")) return;
+    if (!session || e.target.matches("input,select,textarea") || e.target.closest(".roll")) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts, e.g. Ctrl+L
     if (e.code === "Space") { e.preventDefault(); if (!e.repeat) capture(); }
     else if (e.repeat) return; // a held key counts once

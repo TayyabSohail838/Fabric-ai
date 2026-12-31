@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- ?v= skips copies browsers saved before the server sent no-cache. Change both
      together (here and for app.js) if a browser ever mixes old and new files. -->
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=21">
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
@@ -184,6 +184,39 @@
           <button class="btn btn--quiet" id="btn-clear" type="button" disabled>Clear</button>
         </div>
       </div>
+      <details class="roll">
+        <summary>Print fabric roll</summary>
+        <p class="log__note">Start before scanning. Each live scan, opened image and manual capture adds a full frame. Enable Full frame and Defect boxes for full-width marks. Roll images stay in this tab until cleared or reloaded.</p>
+        <div class="roll__layout">
+        <div>
+        <div class="roll__travel">
+          <label>Line speed (m/min)<input id="roll-speed" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional"></label>
+          <label>Start at (m)<input id="roll-start" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+        </div>
+        <p class="log__note">Enter the measured speed to estimate positions during live scanning. Pause the roll when the fabric stops or to change speed. Leave blank to skip tracking.</p>
+        <div id="roll-position" class="mono">Metre tracking off</div>
+        <div class="roll__controls">
+          <button type="button" class="btn btn--primary" id="roll-record" aria-pressed="false">Start roll</button>
+          <label>Paper <select id="roll-width"><option value="101.6">4 in</option><option value="76.2">3 in</option><option value="80">80 mm</option></select></label>
+          <button type="button" class="btn" id="roll-print" disabled>Print roll</button>
+          <button type="button" class="btn btn--quiet" id="roll-clear" disabled>Clear roll</button>
+        </div>
+        <p class="log__note" id="roll-status" role="status">No frames recorded.</p>
+        <p id="roll-length">Paper length depends on frame count and image size. Print roll shows the estimate before printing.</p>
+        </div>
+        <table class="roll__example">
+          <caption id="roll-example"></caption>
+          <thead><tr><th scope="col">Running time</th><th scope="col">Fabric position</th><th scope="col">Example detection</th></tr></thead>
+          <tbody>
+            <tr><td>30 seconds</td><td></td><td>Hole</td></tr>
+            <tr><td>1 minute</td><td></td><td>Stain</td></tr>
+            <tr><td>2 minutes</td><td></td><td>Horizontal line</td></tr>
+            <tr><td>3 minutes</td><td></td><td>Hole</td></tr>
+            <tr><td>5 minutes</td><td></td><td>Inspection complete</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </details>
       <p class="log__note" id="cloud-note" hidden>Manual captures are sent to this site's online database (Supabase) with the image, result, settings, time, any label you choose, and random IDs for this browser and session.</p>
       <p class="log__warn" id="cloud-warn" role="alert" hidden></p>
       <h3 class="log__label">Manual captures</h3>
@@ -254,6 +287,7 @@
 </main>
 
 <script src="model-source.js?v=2"></script>
-<script src="app.js?v=23"></script>
+<script src="roll.js?v=3"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
