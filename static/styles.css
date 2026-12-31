@@ -125,13 +125,16 @@ kbd{
 .bench{
   display:grid;gap:clamp(16px,2vw,26px);
   grid-template-columns:minmax(0,1fr) minmax(300px,360px);
-  grid-template-areas:"stage readout" "tools tools";
+  grid-template-areas:"stage readout" "tools readout";
+  grid-template-rows:max-content 1fr;
+  row-gap:14px;
   align-items:start;
 }
 .stage{grid-area:stage}
 .readout{grid-area:readout}
 .inspection-tools{
   grid-area:tools;
+  container-type:inline-size;
   display:grid;gap:14px;
   grid-template-columns:minmax(0,1fr);
 }
@@ -533,12 +536,13 @@ body[data-alarm]::after{
   .bench{
     grid-template-columns:minmax(0,1fr);
     grid-template-areas:"stage" "readout" "tools";
+    grid-template-rows:auto;
   }
   .viewport{aspect-ratio:3/4;max-height:64vh}
   .switches{margin-left:0}
   .spec{order:3;width:100%}
 }
-@media (max-width:720px){
+@container (max-width:720px){
   .stop__body{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){
